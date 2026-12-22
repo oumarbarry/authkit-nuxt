@@ -1,6 +1,5 @@
 export default defineNuxtConfig({
   modules: ['nuxt-authkit'],
-  devtools: { enabled: true },
   routeRules: {
     '/dashboard/**': { authkit: true },
     '/admin/**': { authkit: { role: 'admin' } },
@@ -11,6 +10,6 @@ export default defineNuxtConfig({
   compatibilityDate: 'latest',
   authkit: {
     clientAccessToken: true,
-    redirects: { afterSignIn: '/dashboard' },
+    redirects: { afterSignIn: '/dashboard', error: '/auth/error' },
   },
 })

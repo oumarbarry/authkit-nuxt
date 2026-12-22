@@ -1,5 +1,7 @@
 <script setup lang="ts">
 const { user, loggedIn, organizationId, signIn, signUp, signOut } = useAuth()
+
+useHead({ title: 'nuxt-authkit playground' })
 </script>
 
 <template>
