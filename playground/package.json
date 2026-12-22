@@ -1,0 +1,18 @@
+{
+  "private": true,
+  "name": "playground",
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev",
+    "build": "nuxt build",
+    "emulator": "workos-emulate --seed emulator.seed.json --interactive",
+    "typecheck": "nuxt typecheck"
+  },
+  "dependencies": {
+    "nuxt": "^4.7.1",
+    "nuxt-authkit": "workspace:*"
+  },
+  "devDependencies": {
+    "@workos/emulate": "^0.23.0"
+  }
+}

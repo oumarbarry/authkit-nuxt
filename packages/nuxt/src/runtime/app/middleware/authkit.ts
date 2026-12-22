@@ -22,5 +22,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return navigateTo(`${routes.signIn}?${new URLSearchParams({ returnTo: to.fullPath })}`, { external: true })
   }
   if (outcome === 'signed-in') return navigateTo(redirects.afterSignIn)
-  if (outcome === 'forbidden') return abortNavigation(createError({ status: 403, statusText: 'Forbidden' }))
+  // fatal: show the error page, as a server-rendered request would get.
+  if (outcome === 'forbidden') return abortNavigation(createError({ status: 403, statusText: 'Forbidden', fatal: true }))
 })

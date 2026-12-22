@@ -1,50 +1,63 @@
 import type { HeadersBag } from '@workos/authkit-session'
 
 /**
- * The part of an h3 event this library touches. Matches both h3 v1
- * (Nitro 2, Nuxt 4 default) and h3 v2 (Nitro 3), so the package never
- * imports h3 at runtime.
+ * The part of an h3 event this library touches. Loose on purpose: it accepts
+ * h3 v1 events (Nitro 2, where `req`/`res` are the Node objects), h3 v2
+ * events (Nitro 3) and Nuxt's portable `RequestEvent`, and never imports h3.
  */
 export interface AuthKitEvent {
   context: Record<string, unknown>
-  /** h3 v2 */
-  req?: Request
-  /** h3 v2. `errHeaders` (h3 >= 2.1) are the headers kept on error responses. */
-  res?: { headers: Headers, errHeaders?: Headers }
-  /** h3 v2 */
-  url?: URL
-  /** h3 v1 */
+  req?: unknown
+  res?: unknown
+  url?: unknown
   method?: string
-  /** h3 v1 */
   path?: string
-  /** h3 v1 (since 1.8) */
+  headers?: unknown
+  node?: unknown
+}
+
+interface WebEvent {
+  req: Request
+  /** `errHeaders` (h3 >= 2.1) are the headers kept on error responses. */
+  res: { headers: Headers, errHeaders?: Headers }
+  url: URL
+}
+
+interface NodeEvent {
+  method?: string
+  path?: string
   headers?: Headers
-  /** h3 v1 */
   node?: {
-    req: AsyncIterable<Uint8Array> & { headers: Record<string, string | string[] | undefined> }
+    req: AsyncIterable<Uint8Array> & { headers: Record<string, string | string[] | undefined>, rawBody?: unknown, body?: unknown }
     res: { appendHeader: (name: string, value: string | string[]) => unknown }
   }
+  _requestBody?: unknown
+  web?: { request?: Request }
 }
 
-function isV2(event: AuthKitEvent): event is AuthKitEvent & { req: Request, res: { headers: Headers, errHeaders?: Headers }, url: URL } {
-  return typeof event.req?.headers?.get === 'function' && !!event.res?.headers
+function isWeb(event: AuthKitEvent): event is AuthKitEvent & WebEvent {
+  const { req, res } = event as Partial<WebEvent>
+  return typeof req?.headers?.get === 'function' && typeof res?.headers?.append === 'function'
 }
+
+const asNode = (event: AuthKitEvent) => event as unknown as NodeEvent
 
 export function getHeader(event: AuthKitEvent, name: string): string | undefined {
-  if (isV2(event)) return event.req.headers.get(name) ?? undefined
-  if (event.headers) return event.headers.get(name) ?? undefined
-  const value = event.node?.req.headers[name.toLowerCase()]
+  if (isWeb(event)) return event.req.headers.get(name) ?? undefined
+  const node = asNode(event)
+  if (node.headers) return node.headers.get(name) ?? undefined
+  const value = node.node?.req.headers[name.toLowerCase()]
   return Array.isArray(value) ? value.join(', ') : value
 }
 
 export function getMethod(event: AuthKitEvent): string {
-  return (isV2(event) ? event.req.method : event.method ?? 'GET').toUpperCase()
+  return (isWeb(event) ? event.req.method : asNode(event).method ?? 'GET').toUpperCase()
 }
 
 /** Path with query string, as the browser sent it. */
 export function getPath(event: AuthKitEvent): string {
-  if (isV2(event)) return event.url.pathname + event.url.search
-  return event.path ?? '/'
+  if (isWeb(event)) return event.url.pathname + event.url.search
+  return asNode(event).path ?? '/'
 }
 
 export function getQuery(event: AuthKitEvent): URLSearchParams {
@@ -55,7 +68,7 @@ export function getQuery(event: AuthKitEvent): URLSearchParams {
 
 export function appendSetCookie(event: AuthKitEvent, values: readonly string[]): void {
   if (values.length === 0) return
-  if (isV2(event)) {
+  if (isWeb(event)) {
     // h3 v2 drops staged headers on 4xx/5xx responses. A refreshed or cleared
     // session must reach the browser even when the route then returns 401/403,
     // or the next request replays a rotated refresh token.
@@ -66,7 +79,7 @@ export function appendSetCookie(event: AuthKitEvent, values: readonly string[]):
     }
   }
   else {
-    event.node?.res.appendHeader('set-cookie', [...values])
+    asNode(event).node?.res.appendHeader('set-cookie', [...values])
   }
 }
 
@@ -85,11 +98,11 @@ export function setCookiesOf(bag: HeadersBag | undefined): string[] {
 }
 
 export async function readText(event: AuthKitEvent): Promise<string> {
-  if (isV2(event)) return event.req.text()
+  if (isWeb(event)) return event.req.text()
   // h3 v1 keeps the body in different places depending on the runtime, the
   // same lookup as its own `readRawBody`.
-  const v1 = event as AuthKitEvent & { _requestBody?: unknown, web?: { request?: Request } }
-  const req = event.node?.req as (AuthKitEvent['node'] & object)['req'] & { rawBody?: unknown, body?: unknown } | undefined
+  const v1 = asNode(event)
+  const req = v1.node?.req
   const raw = await (v1._requestBody ?? v1.web?.request?.body ?? req?.rawBody ?? req?.body)
   if (raw === undefined || raw === null) {
     if (!req) return ''

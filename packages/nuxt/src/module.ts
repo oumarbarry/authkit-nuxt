@@ -1,28 +1,15 @@
-import { addComponent, addImports, addPlugin, addRouteMiddleware, addServerHandler, addServerImports, addServerTemplate, addTemplate, createResolver, defineNuxtModule, useLogger } from '@nuxt/kit'
+import { createRequire } from 'node:module'
+import { addComponent, addImports, addPlugin, addRouteMiddleware, addServerHandler, addServerImports, addServerTemplate, addTemplate, addTypeTemplate, createResolver, defineNuxtModule, useLogger } from '@nuxt/kit'
 import { defu } from 'defu'
-import type { AuthKitEvent, AuthKitHooks, AuthRule } from 'h3-authkit'
+import type { AuthKitEvent, AuthRule } from 'h3-authkit'
+import type { AuthKitRoutes, AuthKitRuntimeConfig } from './runtime/types'
 
 export interface ModuleOptions {
   /**
    * Paths of the routes the module adds. Set one to `false` to leave it out and
    * build your own with the server utilities.
    */
-  routes: {
-    /** `GET`. Also the "Sign-in endpoint" (Initiate login URI) to set in the WorkOS dashboard. */
-    signIn: string | false
-    /** `GET`. Accepts `?invitation_token=` for invitation links. */
-    signUp: string | false
-    /** `GET`. Must match `redirectUri`. */
-    callback: string | false
-    /** `POST`. */
-    signOut: string | false
-    /** `GET`. The browser-safe session (no tokens). */
-    session: string | false
-    /** `POST` `{ organizationId? }`. Refresh, or switch organization. */
-    refresh: string | false
-    /** `GET`. Only registered with `clientAccessToken: true`. */
-    accessToken: string | false
-  }
+  routes: AuthKitRoutes
   redirects: {
     /** After sign-in when the flow carried no return path, and for signed-in users on `'guest'` routes. */
     afterSignIn: string
@@ -105,7 +92,7 @@ export default defineNuxtModule<ModuleOptions>({
     addTemplate({ filename: 'authkit/rules.mjs', getContents: rulesContents })
     addTemplate({
       filename: 'authkit/rules.d.mts',
-      getContents: () => `import type { AuthRule } from 'h3-authkit'\nexport declare const rules: Record<string, AuthRule>\nexport declare const sensitive: boolean\n`,
+      getContents: () => `import type { AuthRule } from '${runtime('types')}'\nexport declare const rules: Record<string, AuthRule>\nexport declare const sensitive: boolean\n`,
     })
     addServerTemplate({ filename: '#authkit/rules', getContents: rulesContents })
 
@@ -147,80 +134,54 @@ export default defineNuxtModule<ModuleOptions>({
     ])
     addComponent({ name: 'AuthKitImpersonation', filePath: runtime('app/components/AuthKitImpersonation.vue') })
 
-    // h3-authkit/rules is shared by both sides; keep the server package out of the client bundle.
+    // Types: runtime config, route rules, server hooks and page meta.
+    const types = runtime('types')
+    addTypeTemplate({
+      filename: 'types/nuxt-authkit.d.ts',
+      getContents: () => `import type { AuthKitPublicRuntimeConfig, AuthKitRequestContext, AuthKitRuntimeConfig, AuthKitServerHooks, AuthRule } from '${types}'
+
+declare module 'nuxt/schema' {
+  interface RuntimeConfig { authkit: AuthKitRuntimeConfig }
+  interface PublicRuntimeConfig { authkit: AuthKitPublicRuntimeConfig }
+  interface RouteRuleConfigExtensions {
+    /** \`true\`: signed-in users only. \`'guest'\`: signed-out only. An object adds role, permission, entitlement, feature flag or organization requirements. */
+    authkit?: AuthRule
+  }
+  interface NuxtServerHooks extends AuthKitServerHooks {}
+  interface RequestEventContext extends AuthKitRequestContext {}
+}
+
+export {}
+`,
+    }, { nuxt: true, nitro: true, node: true, shared: true })
+    addTypeTemplate({
+      filename: 'types/nuxt-authkit-app.d.ts',
+      getContents: () => `import type { AuthKitPageMeta } from '${types}'
+
+declare module '#app' {
+  interface PageMeta extends AuthKitPageMeta {}
+}
+
+export {}
+`,
+    }, { nuxt: true })
+
+    // h3-authkit is a dependency of this module, not of the app, so a strict
+    // package manager (pnpm) hides it from the app's bundlers and type checker.
+    // Point them at this module's copy.
+    const require = createRequire(import.meta.url)
+    nuxt.options.alias['h3-authkit/rules'] ??= require.resolve('h3-authkit/rules')
+    nuxt.options.alias['h3-authkit'] ??= require.resolve('h3-authkit')
     nuxt.options.build.transpile.push('h3-authkit')
 
     if (nuxt.options.dev && options.routes.callback) {
       nuxt.hook('ready', () => {
-        const redirectUri = nuxt.options.runtimeConfig.authkit.redirectUri || process.env.NUXT_AUTHKIT_REDIRECT_URI || process.env.WORKOS_REDIRECT_URI
+        const redirectUri = (nuxt.options.runtimeConfig.authkit as AuthKitRuntimeConfig).redirectUri || process.env.NUXT_AUTHKIT_REDIRECT_URI || process.env.WORKOS_REDIRECT_URI
         if (!redirectUri) logger.warn(`Set NUXT_AUTHKIT_REDIRECT_URI (or WORKOS_REDIRECT_URI), for example http://localhost:3000${options.routes.callback}, and add it to the redirect URIs in the WorkOS dashboard.`)
       })
     }
   },
 })
 
-export interface AuthKitRuntimeConfig {
-  clientId: string
-  apiKey: string
-  redirectUri: string
-  cookiePassword: string
-  cookieName: string
-  cookieDomain: string
-  cookieSameSite: '' | 'lax' | 'strict' | 'none'
-  cookieMaxAge: number
-  issuer: string
-  webhookSecret: string
-  apiHostname: string
-  apiPort: number
-  apiHttps: '' | boolean
-}
-
-export interface AuthKitPublicRuntimeConfig {
-  routes: ModuleOptions['routes']
-  redirects: { afterSignIn: string, afterSignOut: string, error: string }
-  clientAccessToken: boolean
-  refreshOnFocus: boolean
-}
-
-type Awaitable<T> = T | Promise<T>
-type HookContext<K extends keyof AuthKitHooks> = Parameters<NonNullable<AuthKitHooks[K]>>[0]
-
-declare module 'nuxt/schema' {
-  interface RuntimeConfig {
-    authkit: AuthKitRuntimeConfig
-  }
-
-  interface PublicRuntimeConfig {
-    authkit: AuthKitPublicRuntimeConfig
-  }
-
-  interface RouteRuleConfigExtensions {
-    /** `true`: signed-in users only. `'guest'`: signed-out only. An object adds role, permission, entitlement, flag or organization requirements. */
-    authkit?: AuthRule
-  }
-
-  interface NuxtServerHooks {
-    /** After a successful sign-in. Set `context.returnTo` to send the user elsewhere. */
-    'authkit:signedIn': (context: HookContext<'signedIn'>) => Awaitable<void>
-    'authkit:signInFailed': (context: HookContext<'signInFailed'>) => Awaitable<void>
-    'authkit:refreshed': (context: HookContext<'refreshed'>) => Awaitable<void>
-    'authkit:signedOut': (context: HookContext<'signedOut'>) => Awaitable<void>
-    /** Shape what the browser receives: set or change fields on `context.session`. */
-    'authkit:session': (context: HookContext<'session'>) => Awaitable<void>
-    'authkit:error': (context: HookContext<'error'>) => Awaitable<void>
-  }
-
-  interface RequestEventContext {
-    /** @internal */
-    authkitSession?: () => Promise<import('h3-authkit').ClientSession>
-  }
-}
-
-declare module '#app' {
-  interface PageMeta {
-    /** Same values as the `authkit` route rule. Takes precedence over it. */
-    authkit?: AuthRule
-  }
-}
-
 export type { AuthKitEvent }
+export type * from './runtime/types'

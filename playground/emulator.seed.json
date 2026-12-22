@@ -1,0 +1,32 @@
+{
+  "users": [
+    { "id": "user_alice", "email": "alice@acme.test", "first_name": "Alice", "last_name": "Admin", "email_verified": true },
+    { "id": "user_bob", "email": "bob@acme.test", "first_name": "Bob", "last_name": "Member", "email_verified": true },
+    { "id": "user_carol", "email": "carol@acme.test", "first_name": "Carol", "email_verified": true, "impersonator": { "email": "support@acme.test", "reason": "Debugging a billing issue" } }
+  ],
+  "organizations": [
+    {
+      "id": "org_acme",
+      "name": "Acme",
+      "memberships": [
+        { "email": "alice@acme.test", "role": "admin" },
+        { "email": "bob@acme.test", "role": "member" },
+        { "email": "carol@acme.test", "role": "member" }
+      ]
+    },
+    {
+      "id": "org_globex",
+      "name": "Globex",
+      "memberships": [{ "email": "alice@acme.test", "role": "member" }]
+    }
+  ],
+  "roles": [
+    { "slug": "admin", "name": "Admin", "permissions": ["posts:read", "posts:write", "billing:manage"] },
+    { "slug": "member", "name": "Member", "permissions": ["posts:read"], "is_default_role": true }
+  ],
+  "permissions": [
+    { "slug": "posts:read", "name": "Read posts" },
+    { "slug": "posts:write", "name": "Write posts" },
+    { "slug": "billing:manage", "name": "Manage billing" }
+  ]
+}
