@@ -10,6 +10,7 @@ export default defineEventHandler(async (event) => {
     organizationId,
     organizationName: (await workos.organizations.getOrganization(organizationId)).name,
   })))
+  memberships.sort((a, b) => a.organizationName.localeCompare(b.organizationName))
 
   return { id: user.id, organizationId, role, permissions, memberships }
 })

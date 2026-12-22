@@ -1,0 +1,35 @@
+:root {
+  color-scheme: light dark;
+  --fg: light-dark(#18181b, #fafafa);
+  --muted: light-dark(#71717a, #a1a1aa);
+  --line: light-dark(#e4e4e7, #27272a);
+  --card: light-dark(#ffffff, #111113);
+  --bg: light-dark(#fafafa, #09090b);
+  --accent: light-dark(#5b5bd6, #8b8bf5);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+body { margin: 0; }
+.shell { max-width: 960px; margin: 0 auto; padding: 0 24px 64px; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 20px 0; border-bottom: 1px solid var(--line); }
+.brand { font-weight: 600; color: var(--fg); text-decoration: none; white-space: nowrap; }
+nav { display: flex; gap: 16px; flex: 1; overflow-x: auto; scrollbar-width: none; }
+nav a { color: var(--muted); text-decoration: none; font-size: 14px; white-space: nowrap; }
+nav a.router-link-active { color: var(--fg); }
+.account { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.muted { color: var(--muted); }
+button { font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: white; cursor: pointer; }
+button.ghost { background: transparent; color: var(--fg); border-color: var(--line); }
+main { padding-top: 32px; }
+h1 { font-size: 24px; margin: 0 0 8px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-top: 16px; }
+pre { margin: 0; font-size: 13px; overflow-x: auto; }
+dl { display: grid; grid-template-columns: max-content 1fr; align-items: center; gap: 10px 16px; margin: 0; font-size: 14px; }
+dt { color: var(--muted); }
+dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+select { font: inherit; font-size: 14px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--fg); width: min(100%, 240px); }
+.error { color: light-dark(#dc2626, #f87171); font-size: 13px; margin-left: 8px; }
+.spaced { margin-top: 16px; }
+.flush { margin-top: 0; }
+@media (max-width: 640px) { nav { order: 3; flex-basis: 100%; } .account { margin-left: auto; } }

@@ -7,6 +7,8 @@ const messages: Record<string, string> = {
   state_mismatch: 'The sign-in could not be verified.',
 }
 const message = computed(() => messages[String(route.query.error)] ?? 'Something went wrong while signing in.')
+
+useHead({ title: 'Sign-in failed' })
 </script>
 
 <template>

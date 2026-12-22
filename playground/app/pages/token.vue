@@ -7,6 +7,8 @@ async function load() {
   const token = await getAccessToken()
   claims.value = token ? JSON.parse(atob(token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/'))) : null
 }
+
+useHead({ title: 'Access token' })
 </script>
 
 <template>
@@ -24,7 +26,7 @@ async function load() {
       </button>
       <pre
         v-if="claims"
-        style="margin-top: 16px"
+        class="spaced"
       >{{ claims }}</pre>
     </div>
   </div>

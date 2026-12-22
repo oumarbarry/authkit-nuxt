@@ -1,6 +1,8 @@
 <script setup lang="ts">
 const { loggedIn, user, ready } = useAuth()
 const renderedAt = useState('rendered-at', () => new Date().toISOString())
+
+useHead({ title: 'Cached' })
 </script>
 
 <template>

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 const { loggedIn, user } = useAuth()
+const name = computed(() => user.value?.firstName || user.value?.email)
 </script>
 
 <template>
   <div>
-    <h1>{{ loggedIn ? `Welcome back, ${user?.firstName ?? user?.email}` : 'WorkOS AuthKit for Nuxt' }}</h1>
+    <h1>{{ loggedIn ? `Welcome back, ${name}` : 'WorkOS AuthKit for Nuxt' }}</h1>
     <p class="muted">
-      Sign in with any seeded user: alice@acme.test (admin, two organizations), bob@acme.test (member) or carol@acme.test (impersonated).
+      With the local emulator, sign in as alice@acme.test (admin, two organizations), bob@acme.test (member), carol@acme.test (impersonated) or dave@example.test (no organization).
     </p>
     <div class="card">
       <dl>

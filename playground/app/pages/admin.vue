@@ -1,5 +1,7 @@
 <script setup lang="ts">
 const { data } = await useFetch('/api/admin/stats')
+
+useHead({ title: 'Admin' })
 </script>
 
 <template>

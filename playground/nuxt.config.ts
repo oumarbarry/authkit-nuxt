@@ -1,5 +1,6 @@
 export default defineNuxtConfig({
   modules: ['nuxt-authkit'],
+  css: ['~/assets/main.css'],
   routeRules: {
     '/dashboard/**': { authkit: true },
     '/admin/**': { authkit: { role: 'admin' } },

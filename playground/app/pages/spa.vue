@@ -1,5 +1,7 @@
 <script setup lang="ts">
 const { session, ready } = useAuth()
+
+useHead({ title: 'Client only' })
 </script>
 
 <template>

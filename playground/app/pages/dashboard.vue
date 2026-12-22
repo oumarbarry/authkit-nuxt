@@ -2,15 +2,26 @@
 const { user, organizationId, role, permissions, impersonator, switchOrganization } = useAuth()
 const { data: me, refresh } = await useFetch('/api/me')
 
+useHead({ title: 'Dashboard' })
+
+const name = computed(() => [user.value?.firstName, user.value?.lastName].filter(Boolean).join(' '))
+const memberships = computed(() => me.value?.memberships ?? [])
+const current = computed(() => memberships.value.find(m => m.organizationId === organizationId.value))
+
 const switching = ref(false)
+const switchError = ref('')
+
 async function onSwitch(event: Event) {
+  const select = event.target as HTMLSelectElement
   switching.value = true
+  switchError.value = ''
   try {
-    await switchOrganization((event.target as HTMLSelectElement).value)
+    await switchOrganization(select.value)
     await refresh()
   }
   catch {
-    alert('WorkOS refused the switch.')
+    select.value = organizationId.value ?? ''
+    switchError.value = 'WorkOS refused the switch.'
   }
   finally {
     switching.value = false
@@ -26,30 +37,65 @@ async function onSwitch(event: Event) {
     </p>
     <div class="card">
       <dl>
-        <dt>User</dt><dd>{{ user?.firstName }} {{ user?.lastName }} ({{ user?.email }})</dd>
+        <dt>User</dt>
+        <dd>
+          {{ name || user?.email }}<span
+            v-if="name"
+            class="muted"
+          > ({{ user?.email }})</span>
+        </dd>
         <dt>Organization</dt>
         <dd>
-          <select
-            :value="organizationId"
-            :disabled="switching"
-            @change="onSwitch"
-          >
-            <option
-              v-for="membership in me?.memberships ?? []"
-              :key="membership.organizationId"
-              :value="membership.organizationId"
+          <span
+            v-if="!memberships.length"
+            class="muted"
+          >none</span>
+          <span v-else-if="memberships.length === 1 && current">{{ current.organizationName }}</span>
+          <template v-else>
+            <select
+              :value="organizationId ?? ''"
+              :disabled="switching"
+              aria-label="Organization"
+              @change="onSwitch"
             >
-              {{ membership.organizationName }}
-            </option>
-          </select>
+              <option
+                v-if="!current"
+                value=""
+                disabled
+              >
+                Choose an organization
+              </option>
+              <option
+                v-for="membership in memberships"
+                :key="membership.organizationId"
+                :value="membership.organizationId"
+              >
+                {{ membership.organizationName }}
+              </option>
+            </select>
+            <span
+              v-if="switchError"
+              class="error"
+              role="alert"
+            >{{ switchError }}</span>
+          </template>
         </dd>
-        <dt>Role</dt><dd>{{ role }}</dd>
-        <dt>Permissions</dt><dd>{{ permissions.join(', ') || 'none' }}</dd>
-        <dt>Impersonator</dt><dd>{{ impersonator?.email ?? 'none' }}</dd>
+        <dt>Role</dt>
+        <dd :class="{ muted: !role }">
+          {{ role ?? 'none' }}
+        </dd>
+        <dt>Permissions</dt>
+        <dd :class="{ muted: !permissions.length }">
+          {{ permissions.join(', ') || 'none' }}
+        </dd>
+        <dt>Impersonator</dt>
+        <dd :class="{ muted: !impersonator }">
+          {{ impersonator?.email ?? 'none' }}
+        </dd>
       </dl>
     </div>
     <div class="card">
-      <p class="muted">
+      <p class="muted flush">
         <code>GET /api/me</code>, called during SSR with <code>requireAuth(event)</code>:
       </p>
       <pre>{{ me }}</pre>
