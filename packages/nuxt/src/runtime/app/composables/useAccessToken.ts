@@ -1,5 +1,6 @@
 import { shallowRef } from 'vue'
 import { useRuntimeConfig } from '#imports'
+import { request } from '../request'
 
 interface TokenResponse {
   accessToken: string | null
@@ -28,7 +29,7 @@ export function useAccessToken() {
     if (import.meta.server) throw new Error('[authkit] useAccessToken() runs in the browser. On the server, use (await getAuth(event)).accessToken.')
     if (!clientAccessToken) throw new Error('[authkit] Set `authkit: { clientAccessToken: true }` in nuxt.config to use useAccessToken().')
     if (!options.forceRefresh && token.value && expiresAt - Date.now() > 60_000) return token.value
-    pending ??= $fetch<TokenResponse>(routes.accessToken as string)
+    pending ??= request<TokenResponse>(routes.accessToken as string)
       .then((response) => {
         token.value = response.accessToken
         expiresAt = response.expiresAt ?? 0

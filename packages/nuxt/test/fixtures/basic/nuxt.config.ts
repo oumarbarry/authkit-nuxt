@@ -1,4 +1,4 @@
-import authkit from '../../../src/module'
+import authkit from '../../../src/module.ts'
 
 export default defineNuxtConfig({
   modules: [authkit],

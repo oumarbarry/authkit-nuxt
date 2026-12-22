@@ -1,4 +1,4 @@
-import { defineHandler } from 'nuxt/server'
+import { defineEventHandler } from 'nuxt/server'
 import { useAuthKit } from '../utils/authkit'
 
-export default defineHandler(event => useAuthKit().handlers.refresh(event))
+export default defineEventHandler(event => useAuthKit().handlers.refresh(event))

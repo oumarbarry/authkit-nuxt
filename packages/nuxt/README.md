@@ -21,6 +21,8 @@ const { user, organizationId, role, signIn, signOut } = useAuth()
 
 ```ts
 // server/api/projects.get.ts
+import { defineEventHandler } from 'nuxt/server'
+
 export default defineEventHandler(async (event) => {
   const { user, organizationId } = await requireAuth(event, { permission: 'projects:read' })
   return listProjects(organizationId)
@@ -154,13 +156,13 @@ The session is read once per request, so calling `getAuth` from a route rule, a 
 
 ### Hooks
 
-React to sign-in events or shape what the browser receives with server hooks. Import `useServerHooks` from `nuxt/server`:
+React to sign-in events or shape what the browser receives with server hooks, registered from a server plugin. A plain function works as a plugin on Nitro 2 and 3, so this file runs on Nuxt 4 and 5 unchanged:
 
 ```ts
 // server/plugins/authkit.ts
 import { useServerHooks } from 'nuxt/server'
 
-export default defineNitroPlugin(() => {
+export default () => {
   const hooks = useServerHooks()
 
   hooks.hook('authkit:signedIn', async ({ auth, authResponse }) => {
@@ -171,7 +173,7 @@ export default defineNitroPlugin(() => {
   hooks.hook('authkit:session', async ({ session, auth }) => {
     if (auth.user) session.plan = await getPlan(auth.organizationId)
   })
-})
+}
 ```
 
 | Hook | When |
@@ -243,10 +245,13 @@ Runtime variables, all optional except the first four: `NUXT_AUTHKIT_CLIENT_ID`,
 - Return paths must be on your own site: `//evil.com`, `/\evil.com` and absolute URLs fall back to `redirects.afterSignIn`.
 - Sign-out, refresh and the token route refuse cross-site requests.
 - Route rules match paths the way the router does, so `/ADMIN` or `/%61dmin` do not get around `/admin/**`.
+- The server enforces route rules before anything renders. The check in the browser only spares a round trip: protect the data itself with `requireAuth` in your API routes.
 
 ## Requirements
 
-Nuxt 4.6 or later, Node 22.12 or later.
+Nuxt 4.6 or later, including the Nuxt 5 alpha on Nitro 3. CI runs the tests on Nuxt 4.6.0, the current Nuxt 4 and Nuxt 5. Node 22.12 or later (Nuxt 5 itself needs 22.22, 24.15 or 26).
+
+The server code only uses `nuxt/server`, so it runs on Nitro 2, Nitro 3 and other server builders without the Nitro 2 compatibility layer. On Nuxt 5, server auto-imports of h3 utilities are off: import `defineEventHandler` from `nuxt/server` in your routes. This module's own utilities (`getAuth`, `requireAuth`, ...) stay auto-imported.
 
 ## License
 

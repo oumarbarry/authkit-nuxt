@@ -103,8 +103,10 @@ describe('signed out', () => {
 
   it.each(['/ACCOUNT', '/%61ccount', '/account/', '//account'])('cannot slip past the rule with %s', async (path) => {
     const response = await new Browser().get(path, { headers: HTML })
-    expect([302, 404]).toContain(response.status)
     if (response.status === 302) expect(response.headers.get('location')).toMatch(/^\/auth\/sign-in/)
+    // Nuxt 4.6.0 reads `//account` as `/` and renders the home page: fine, as long as it is not the protected one.
+    else if (response.status === 200) expect(await response.text()).not.toContain('id="account"')
+    else expect(response.status).toBe(404)
   })
 })
 

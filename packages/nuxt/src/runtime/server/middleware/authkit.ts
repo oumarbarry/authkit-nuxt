@@ -1,6 +1,6 @@
 import { evaluateRule } from 'h3-authkit/rules'
 import { AuthKitHTTPError } from 'h3-authkit'
-import { defineHandler, getRequestHeader, useRuntimeConfig } from 'nuxt/server'
+import { defineEventHandler, getRequestHeader, useRuntimeConfig } from 'nuxt/server'
 import { rules, sensitive } from '#authkit/rules'
 import { createRuleMatcher } from '../../rules'
 import { useAuthKit } from '../utils/authkit'
@@ -9,7 +9,7 @@ const matchRule = createRuleMatcher(rules, sensitive)
 
 const redirect = (location: string) => new Response(null, { status: 302, headers: { location, 'cache-control': 'no-store' } })
 
-export default defineHandler(async (event) => {
+export default defineEventHandler(async (event) => {
   const authkit = useAuthKit()
   // The Vue app reads the session through this during SSR. Internal fetches
   // share `event.context`, so keep the page request's own binding.

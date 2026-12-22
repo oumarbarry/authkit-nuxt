@@ -2,7 +2,7 @@ import { createRequire } from 'node:module'
 import { addComponent, addImports, addPlugin, addRouteMiddleware, addServerHandler, addServerImports, addServerTemplate, addTemplate, addTypeTemplate, createResolver, defineNuxtModule, useLogger } from '@nuxt/kit'
 import { defu } from 'defu'
 import type { AuthKitEvent, AuthRule } from 'h3-authkit'
-import type { AuthKitRoutes, AuthKitRuntimeConfig } from './runtime/types'
+import type { AuthKitRoutes, AuthKitRuntimeConfig } from './runtime/types.js'
 
 export interface ModuleOptions {
   /**
@@ -184,4 +184,4 @@ export {}
 })
 
 export type { AuthKitEvent }
-export type * from './runtime/types'
+export type * from './runtime/types.js'

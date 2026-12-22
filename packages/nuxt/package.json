@@ -43,6 +43,8 @@
     "@nuxt/test-utils": "^4.5.0",
     "@workos/emulate": "^0.23.0",
     "get-port-please": "^3.2.0",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.6",
     "vue-tsc": "^3.4.3"
   }
 }

@@ -2,6 +2,8 @@ import { has as meets } from 'h3-authkit/rules'
 import type { AuthRequirement, ClientSession } from 'h3-authkit'
 import { computed, readonly } from 'vue'
 import { navigateTo, useRequestEvent, useRuntimeConfig, useState } from '#imports'
+import type { AuthKitRequestContext } from '../../types'
+import { request } from '../request'
 import { clearAccessToken } from './useAccessToken'
 
 export interface AuthSignInOptions {
@@ -30,12 +32,12 @@ export async function fetchAuthSession(): Promise<ClientSession> {
     // A prerendered or cached page is shared by every visitor: never put a
     // session in it. The browser loads its own after hydration.
     if (!event || import.meta.prerender || event.context.cache) return { user: null } as ClientSession
-    const value = await event.context.authkitSession?.() ?? { user: null } as ClientSession
+    const value = await (event.context as AuthKitRequestContext).authkitSession?.() ?? { user: null } as ClientSession
     session.value = value
     return value
   }
   const { routes } = useRuntimeConfig().public.authkit
-  pending ??= $fetch<ClientSession>(routes.session as string)
+  pending ??= request<ClientSession>(routes.session as string)
     .then(value => (session.value = value))
     .finally(() => (pending = undefined))
   return pending
@@ -101,14 +103,14 @@ export function useAuth() {
 
     /** Scope the session to another organization of the user. Refetch your data afterwards. */
     async switchOrganization(organizationId: string): Promise<ClientSession> {
-      session.value = await $fetch<ClientSession>(routes.refresh as string, { method: 'POST', body: { organizationId } })
+      session.value = await request<ClientSession>(routes.refresh as string, { method: 'POST', body: { organizationId } })
       clearAccessToken()
       return session.value
     },
 
     /** Get fresh tokens now, for example after the user's roles changed. */
     async refresh(): Promise<ClientSession> {
-      session.value = await $fetch<ClientSession>(routes.refresh as string, { method: 'POST' })
+      session.value = await request<ClientSession>(routes.refresh as string, { method: 'POST' })
       clearAccessToken()
       return session.value
     },

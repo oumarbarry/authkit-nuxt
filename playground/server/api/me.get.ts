@@ -1,3 +1,5 @@
+import { defineEventHandler } from 'nuxt/server'
+
 export default defineEventHandler(async (event) => {
   const { user, organizationId, role, permissions } = await requireAuth(event)
 

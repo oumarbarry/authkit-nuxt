@@ -1,0 +1,49 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm dev:prepare
+      - run: pnpm lint
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest supported Nuxt, the current one, and the next major on Nitro 3.
+        nuxt: ['4.6.0', 'lockfile', '5.0.0-alpha.0']
+    name: test (nuxt ${{ matrix.nuxt }})
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Use nuxt ${{ matrix.nuxt }}
+        if: matrix.nuxt != 'lockfile'
+        run: |
+          extra=""
+          if [[ "${{ matrix.nuxt }}" == 5.* ]]; then extra="nitro@3.0.261221-rc"; fi
+          pnpm add -D -w nuxt@${{ matrix.nuxt }} $extra
+          pnpm --filter nuxt-authkit add -D nuxt@${{ matrix.nuxt }} @nuxt/schema@${{ matrix.nuxt }} $extra
+          pnpm --filter playground add nuxt@${{ matrix.nuxt }} $extra
+      - run: pnpm dev:prepare
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
