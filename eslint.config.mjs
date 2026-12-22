@@ -7,6 +7,6 @@ export default createConfigForNuxt({
     stylistic: true,
   },
   dirs: {
-    src: ['./playground', './packages/nuxt/test/fixtures'],
+    src: ['./playground/app', './packages/nuxt/test/fixtures/basic'],
   },
 })

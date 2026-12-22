@@ -136,6 +136,9 @@ function readSignInOptions(query: URLSearchParams): SignInOptions {
     organizationId: get('organizationId', 'organization_id'),
     loginHint: get('loginHint', 'login_hint'),
     invitationToken: get('invitationToken', 'invitation_token'),
+    provider: get('provider'),
+    connectionId: get('connectionId', 'connection_id'),
+    domainHint: get('domainHint', 'domain_hint'),
   }
 }
 
@@ -546,8 +549,17 @@ export function createAuthKit(config: Partial<AuthKitConfig> | (() => Partial<Au
     /** `GET`: the access token, for apps that call APIs from the browser. Register it only if you need it. */
     async accessToken(event: AuthKitEvent): Promise<Response> {
       if (isCrossSite(event)) return json({ error: 'cross_site_request' }, 403)
-      const auth = await getAuth(event)
+      let auth = await getAuth(event)
       if (!auth.user) return json({ accessToken: null, expiresAt: null })
+      // Hand out a token the caller can still use for a while.
+      if (typeof auth.claims.exp === 'number' && auth.claims.exp * 1000 - Date.now() < 60_000) {
+        try {
+          auth = await refreshSession(event)
+        }
+        catch (error) {
+          await report(event, error, isTransientError(error))
+        }
+      }
       const exp = auth.claims.exp
       return json({ accessToken: auth.accessToken, expiresAt: typeof exp === 'number' ? exp * 1000 : null })
     },

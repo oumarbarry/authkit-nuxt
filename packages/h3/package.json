@@ -5,16 +5,29 @@
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
-  "keywords": ["workos", "authkit", "h3", "nitro", "auth", "sso"],
+  "keywords": [
+    "workos",
+    "authkit",
+    "h3",
+    "nitro",
+    "auth",
+    "sso"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./rules": {
+      "types": "./dist/rules.d.ts",
+      "default": "./dist/rules.js"
     }
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "engines": {
     "node": ">=22.12.0"
   },
