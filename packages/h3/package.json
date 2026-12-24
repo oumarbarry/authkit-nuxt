@@ -5,11 +5,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/oumarbarry/nuxt-authkit.git",
+    "url": "git+https://github.com/oumarbarry/authkit-nuxt.git",
     "directory": "packages/h3"
   },
-  "homepage": "https://github.com/oumarbarry/nuxt-authkit/tree/main/packages/h3#readme",
-  "bugs": "https://github.com/oumarbarry/nuxt-authkit/issues",
+  "homepage": "https://github.com/oumarbarry/authkit-nuxt/tree/main/packages/h3#readme",
+  "bugs": "https://github.com/oumarbarry/authkit-nuxt/issues",
   "type": "module",
   "sideEffects": false,
   "keywords": [
