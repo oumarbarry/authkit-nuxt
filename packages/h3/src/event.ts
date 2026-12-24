@@ -157,23 +157,36 @@ export function toEvent(request: Request): AuthKitEvent {
   return event
 }
 
+// Caches that honor these over `cache-control` (Cloudflare, Fastly, Akamai).
+const CDN_CACHE_HEADERS = ['cdn-cache-control', 'cloudflare-cdn-cache-control', 'surrogate-control']
+
 /**
  * Adds to `response` the cookies AuthKit set during `request` (a refreshed or
- * cleared session, a sign-in verifier). Returns `response` itself, or a copy
- * when its headers are immutable, as on a response from `fetch()`.
+ * cleared session, a sign-in verifier), and marks it uncacheable so a shared
+ * cache never stores one user's session. A cookie the response sets itself
+ * wins over one staged earlier in the request, as with the new session from
+ * the callback. Mutates `response`, as frameworks like Hono expect: never
+ * return one `Response` object to several requests. Copies it only when its
+ * headers are immutable, as on a response from `fetch()`.
  */
 export function withCookies(request: Request | AuthKitEvent, response: Response): Response {
   const event = request instanceof Request ? fetchEvents.get(request) : request
-  const cookies = event && isWeb(event) ? event.res.headers.getSetCookie() : []
+  const own = new Set(response.headers.getSetCookie().map(cookieName))
+  const cookies = (event && isWeb(event) ? event.res.headers.getSetCookie() : []).filter(cookie => !own.has(cookieName(cookie)))
+  if (cookies.length === 0) return response
   let target = response
-  for (const cookie of cookies) {
-    try {
-      target.headers.append('set-cookie', cookie)
-    }
-    catch {
-      target = new Response(target.body, target)
-      target.headers.append('set-cookie', cookie)
-    }
+  try {
+    target.headers.set('cache-control', 'private, no-store')
   }
+  catch {
+    target = new Response(response.body, response)
+    target.headers.set('cache-control', 'private, no-store')
+  }
+  for (const name of CDN_CACHE_HEADERS) target.headers.delete(name)
+  for (const cookie of cookies) target.headers.append('set-cookie', cookie)
   return target
+}
+
+function cookieName(cookie: string): string {
+  return cookie.slice(0, cookie.indexOf('=')).trim()
 }
