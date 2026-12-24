@@ -27,7 +27,7 @@ async function failNext(method: string, path: string, status: number, count = 1)
 const ALICE = 'login_hint=alice@acme.test&organization_id=org_acme'
 const BOB = 'login_hint=bob@acme.test'
 
-describe.each(['h3 v2', 'h3 v1'] as const)('%s', (version) => {
+describe.each(['h3 v2', 'h3 v1', 'hono', 'elysia'] as const)('%s', (version) => {
   function setup(options?: Parameters<typeof createApps>[1]) {
     const { apps, authkit } = createApps(() => ctx.config, options)
     return { authkit, browser: () => new Browser(apps[version]) }

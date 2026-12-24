@@ -52,8 +52,10 @@
   "devDependencies": {
     "@workos-inc/node": "^12.6.0",
     "@workos/emulate": "^0.23.0",
+    "elysia": "^1.4.34",
     "h3": "^2.1.2",
     "h3-v1": "npm:h3@^1.15.11",
+    "hono": "^5.0.5",
     "tsdown": "^0.23.11"
   }
 }

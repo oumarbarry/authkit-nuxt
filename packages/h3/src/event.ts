@@ -139,3 +139,41 @@ export function getCookie(event: AuthKitEvent, name: string): string | null {
     return null
   }
 }
+
+const fetchEvents = new WeakMap<Request, AuthKitEvent>()
+
+/**
+ * The AuthKit event of a standard `Request`, for fetch servers without h3
+ * (Hono, Elysia, a bare `fetch` handler). The same request always gives the
+ * same event, so call it wherever you need one, then pass the response to
+ * `withCookies`.
+ */
+export function toEvent(request: Request): AuthKitEvent {
+  let event = fetchEvents.get(request)
+  if (!event) {
+    event = { req: request, res: { headers: new Headers() }, url: new URL(request.url), context: {} }
+    fetchEvents.set(request, event)
+  }
+  return event
+}
+
+/**
+ * Adds to `response` the cookies AuthKit set during `request` (a refreshed or
+ * cleared session, a sign-in verifier). Returns `response` itself, or a copy
+ * when its headers are immutable, as on a response from `fetch()`.
+ */
+export function withCookies(request: Request | AuthKitEvent, response: Response): Response {
+  const event = request instanceof Request ? fetchEvents.get(request) : request
+  const cookies = event && isWeb(event) ? event.res.headers.getSetCookie() : []
+  let target = response
+  for (const cookie of cookies) {
+    try {
+      target.headers.append('set-cookie', cookie)
+    }
+    catch {
+      target = new Response(target.body, target)
+      target.headers.append('set-cookie', cookie)
+    }
+  }
+  return target
+}

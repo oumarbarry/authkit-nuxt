@@ -1,6 +1,6 @@
 # authkit-h3
 
-[WorkOS AuthKit](https://workos.com/docs/authkit) for [h3](https://h3.dev) and [Nitro](https://nitro.build): sign-in routes, encrypted session cookies with automatic refresh, organizations, roles and permissions. Works with h3 v1 (Nitro 2) and h3 v2 (Nitro 3), and has no dependency on either.
+[WorkOS AuthKit](https://workos.com/docs/authkit) for [h3](https://h3.dev) and [Nitro](https://nitro.build): sign-in routes, encrypted session cookies with automatic refresh, organizations, roles and permissions. Works with h3 v1 (Nitro 2), h3 v2 (Nitro 3) and any server built on the standard `Request` and `Response`, such as Hono or Elysia, and depends on none of them.
 
 For Nuxt, use [`authkit-nuxt`](../nuxt), which is built on this package.
 
@@ -77,6 +77,49 @@ app.get('/api/admin/stats', async (event) => {
 | `getWorkOS()` | The `@workos-inc/node` client. |
 
 A requirement takes `role`, `permission`, `entitlement`, `featureFlag` and `organizationId`, each a string or an array. Roles match if the user has any; the rest must all be present. The same check is exported as `has(auth, requirement)`.
+
+## Hono, Elysia and other fetch servers
+
+Outside h3, wrap the standard `Request` with `toEvent(request)`: the same request always gives the same event. Then pass every response through `withCookies(request, response)`, so a refreshed or cleared session reaches the browser, error responses included.
+
+```ts
+// Hono
+import { Hono } from 'hono'
+import { AuthKitHTTPError, toEvent, withCookies } from 'authkit-h3'
+
+const app = new Hono()
+  .use(async (c, next) => {
+    await next()
+    c.res = withCookies(c.req.raw, c.res)
+  })
+  .get('/auth/sign-in', c => authkit.handlers.signIn(toEvent(c.req.raw)))
+  .get('/auth/callback', c => authkit.handlers.callback(toEvent(c.req.raw)))
+  .post('/auth/sign-out', c => authkit.handlers.signOut(toEvent(c.req.raw)))
+  .get('/api/me', async c => c.json((await authkit.requireAuth(toEvent(c.req.raw))).user))
+
+app.onError((error, c) => error instanceof AuthKitHTTPError
+  ? c.json(error.toJSON(), error.status as 401 | 403)
+  : c.text('Internal Server Error', 500))
+```
+
+```ts
+// Elysia
+import { Elysia } from 'elysia'
+import { AuthKitHTTPError, toEvent, withCookies } from 'authkit-h3'
+
+const app = new Elysia()
+  .onError(({ request, error }) => withCookies(request, error instanceof AuthKitHTTPError
+    ? Response.json(error.toJSON(), { status: error.status })
+    : new Response('Internal Server Error', { status: 500 })))
+  .mapResponse(({ request, responseValue }) => withCookies(request,
+    responseValue instanceof Response ? responseValue : Response.json(responseValue)))
+  .get('/auth/sign-in', ({ request }) => authkit.handlers.signIn(toEvent(request)))
+  .get('/auth/callback', ({ request }) => authkit.handlers.callback(toEvent(request)))
+  .post('/auth/sign-out', ({ request }) => authkit.handlers.signOut(toEvent(request)))
+  .get('/api/me', async ({ request }) => (await authkit.requireAuth(toEvent(request))).user)
+```
+
+Both run as a [Nitro 3 server entry](https://nitro.build/docs/server-entry) too. The test suite runs every sign-in, refresh and sign-out case on h3 v1, h3 v2, Hono and Elysia.
 
 ## Hooks
 

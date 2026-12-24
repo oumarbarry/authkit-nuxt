@@ -2,7 +2,9 @@ import { createEmulator } from '@workos/emulate'
 import type { EmulatorSeedConfig } from '@workos/emulate'
 import { H3 } from 'h3'
 import { createApp, createRouter, defineEventHandler, toWebHandler } from 'h3-v1'
-import { createAuthKit } from '../src'
+import { Hono } from 'hono'
+import { Elysia } from 'elysia'
+import { AuthKitHTTPError, createAuthKit, toEvent, withCookies } from '../src'
 import type { AuthKitEvent, AuthKitOptions } from '../src'
 
 export const ORIGIN = 'http://localhost:3000'
@@ -85,11 +87,32 @@ export function createApps(config: Parameters<typeof createAuthKit>[0], options?
   v1app.use(router)
   const v1 = toWebHandler(v1app)
 
+  const asResponse = (value: unknown) => value instanceof Response ? value : Response.json(value)
+  const errorResponse = (error: unknown) => {
+    if (error instanceof AuthKitHTTPError) return Response.json(error.toJSON(), { status: error.status })
+    throw error
+  }
+
+  const hono = new Hono()
+  hono.use(async (c, next) => {
+    await next()
+    c.res = withCookies(c.req.raw, c.res)
+  })
+  hono.onError(errorResponse)
+  for (const [path, handler] of Object.entries(routes)) hono.all(path, async c => asResponse(await handler(toEvent(c.req.raw))))
+
+  const elysia = new Elysia()
+    .onError(({ request, error }) => withCookies(request, errorResponse(error)))
+    .mapResponse(({ request, responseValue }) => withCookies(request, asResponse(responseValue)))
+  for (const [path, handler] of Object.entries(routes)) elysia.all(path, ({ request }) => handler(toEvent(request)))
+
   return {
     authkit,
     apps: {
       'h3 v2': (request: Request) => Promise.resolve(v2.fetch(request)),
       'h3 v1': (request: Request) => v1(request),
+      'hono': (request: Request) => Promise.resolve(hono.fetch(request)),
+      'elysia': (request: Request) => elysia.handle(request),
     } satisfies Record<string, Fetch>,
   }
 }
