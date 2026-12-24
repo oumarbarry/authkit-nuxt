@@ -2,8 +2,8 @@
 const { user, loggedIn, signIn, signUp, signOut } = useAuth()
 
 useHead({
-  titleTemplate: title => title ? `${title} · nuxt-authkit` : 'nuxt-authkit playground',
-  meta: [{ name: 'description', content: 'Playground for nuxt-authkit, WorkOS AuthKit for Nuxt.' }],
+  titleTemplate: title => title ? `${title} · authkit-nuxt` : 'authkit-nuxt playground',
+  meta: [{ name: 'description', content: 'Playground for authkit-nuxt, WorkOS AuthKit for Nuxt.' }],
 })
 </script>
 
@@ -13,7 +13,7 @@ useHead({
       to="/"
       class="brand"
     >
-      nuxt-authkit
+      authkit-nuxt
     </NuxtLink>
     <nav>
       <NuxtLink to="/dashboard">

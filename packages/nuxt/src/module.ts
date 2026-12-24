@@ -1,8 +1,8 @@
 import { createRequire } from 'node:module'
 import { addComponent, addImports, addPlugin, addRouteMiddleware, addServerHandler, addServerImports, addServerTemplate, addTemplate, addTypeTemplate, createResolver, defineNuxtModule, useLogger } from '@nuxt/kit'
 import { defu } from 'defu'
-import type { AuthKitEvent, AuthRule } from 'h3-authkit'
-import { requirementError } from 'h3-authkit/rules'
+import type { AuthKitEvent, AuthRule } from 'authkit-h3'
+import { requirementError } from 'authkit-h3/rules'
 import type { AuthKitRoutes, AuthKitRuntimeConfig } from './runtime/types.js'
 
 export interface ModuleOptions {
@@ -27,7 +27,7 @@ export interface ModuleOptions {
 
 export default defineNuxtModule<ModuleOptions>({
   meta: {
-    name: 'nuxt-authkit',
+    name: 'authkit-nuxt',
     configKey: 'authkit',
     compatibility: { nuxt: '>=4.6.0' },
   },
@@ -48,7 +48,7 @@ export default defineNuxtModule<ModuleOptions>({
     refreshOnFocus: true,
   },
   setup(options, nuxt) {
-    const logger = useLogger('nuxt-authkit')
+    const logger = useLogger('authkit-nuxt')
     const resolver = createResolver(import.meta.url)
     const runtime = (path: string) => resolver.resolve('./runtime', path)
 
@@ -91,7 +91,7 @@ export default defineNuxtModule<ModuleOptions>({
     nuxt.hook('modules:done', () => {
       for (const [pattern, rule] of Object.entries(collectRules())) {
         const error = rule === true || rule === false || rule === 'guest' ? null : requirementError(rule)
-        if (error) throw new Error(`[nuxt-authkit] routeRules['${pattern}'].authkit: ${error}`)
+        if (error) throw new Error(`[authkit-nuxt] routeRules['${pattern}'].authkit: ${error}`)
       }
     })
     const rulesContents = () => [
@@ -146,7 +146,7 @@ export default defineNuxtModule<ModuleOptions>({
     // Types: runtime config, route rules, server hooks and page meta.
     const types = runtime('types')
     addTypeTemplate({
-      filename: 'types/nuxt-authkit.d.ts',
+      filename: 'types/authkit-nuxt.d.ts',
       getContents: () => `import type { AuthKitPublicRuntimeConfig, AuthKitRequestContext, AuthKitRuntimeConfig, AuthKitServerHooks, AuthRule } from '${types}'
 
 declare module 'nuxt/schema' {
@@ -164,7 +164,7 @@ export {}
 `,
     }, { nuxt: true, nitro: true, node: true, shared: true })
     addTypeTemplate({
-      filename: 'types/nuxt-authkit-app.d.ts',
+      filename: 'types/authkit-nuxt-app.d.ts',
       getContents: () => `import type { AuthKitPageMeta } from '${types}'
 
 declare module '#app' {
@@ -175,13 +175,13 @@ export {}
 `,
     }, { nuxt: true })
 
-    // h3-authkit is a dependency of this module, not of the app, so a strict
+    // authkit-h3 is a dependency of this module, not of the app, so a strict
     // package manager (pnpm) hides it from the app's bundlers and type checker.
     // Point them at this module's copy.
     const require = createRequire(import.meta.url)
-    nuxt.options.alias['h3-authkit/rules'] ??= require.resolve('h3-authkit/rules')
-    nuxt.options.alias['h3-authkit'] ??= require.resolve('h3-authkit')
-    nuxt.options.build.transpile.push('h3-authkit')
+    nuxt.options.alias['authkit-h3/rules'] ??= require.resolve('authkit-h3/rules')
+    nuxt.options.alias['authkit-h3'] ??= require.resolve('authkit-h3')
+    nuxt.options.build.transpile.push('authkit-h3')
 
     if (nuxt.options.dev && options.routes.callback) {
       nuxt.hook('ready', () => {

@@ -1,5 +1,5 @@
-import { createAuthKit } from 'h3-authkit'
-import type { AuthKit, AuthKitEvent, AuthRequirement, SignInOptions } from 'h3-authkit'
+import { createAuthKit } from 'authkit-h3'
+import type { AuthKit, AuthKitEvent, AuthRequirement, SignInOptions } from 'authkit-h3'
 import { useRuntimeConfig, useServerHooks } from 'nuxt/server'
 
 let instance: AuthKit | undefined

@@ -1,5 +1,5 @@
 {
-  "name": "nuxt-authkit",
+  "name": "authkit-nuxt",
   "version": "0.1.0",
   "description": "WorkOS AuthKit for Nuxt: SSR sessions, route rules, organizations, roles and permissions.",
   "license": "MIT",
@@ -38,7 +38,7 @@
   "dependencies": {
     "@nuxt/kit": "^4.7.1",
     "defu": "^6.1.7",
-    "h3-authkit": "workspace:*",
+    "authkit-h3": "workspace:*",
     "rou3": "^1.0.0"
   },
   "peerDependencies": {

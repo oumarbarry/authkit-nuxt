@@ -1,5 +1,5 @@
 import { addRoute, createRouter, findAllRoutes } from 'rou3'
-import type { AuthRule } from 'h3-authkit'
+import type { AuthRule } from 'authkit-h3'
 
 /**
  * The path as the router sees it: dot segments resolved, percent-escapes

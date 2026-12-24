@@ -1,5 +1,5 @@
-import { evaluateRule } from 'h3-authkit/rules'
-import { AuthKitHTTPError } from 'h3-authkit'
+import { evaluateRule } from 'authkit-h3/rules'
+import { AuthKitHTTPError } from 'authkit-h3'
 import { defineEventHandler, getRequestHeader, useRuntimeConfig } from 'nuxt/server'
 import { rules, sensitive } from '#authkit/rules'
 import { createRuleMatcher } from '../../rules'

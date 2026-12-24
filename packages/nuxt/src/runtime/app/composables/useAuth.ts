@@ -1,5 +1,5 @@
-import { has as meets } from 'h3-authkit/rules'
-import type { AuthRequirement, ClientSession } from 'h3-authkit'
+import { has as meets } from 'authkit-h3/rules'
+import type { AuthRequirement, ClientSession } from 'authkit-h3'
 import { computed, readonly } from 'vue'
 import { navigateTo, useRequestEvent, useRuntimeConfig, useState } from '#imports'
 import type { AuthKitRequestContext } from '../../types'

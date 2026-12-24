@@ -6,7 +6,7 @@ import type { AuthKitEvent } from './event'
  * Augment it to type `auth.claims`:
  *
  * ```ts
- * declare module 'h3-authkit' {
+ * declare module 'authkit-h3' {
  *   interface AuthKitClaims { plan: 'free' | 'pro' }
  * }
  * ```

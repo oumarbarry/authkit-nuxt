@@ -1,6 +1,6 @@
 # Playground
 
-A Nuxt app using `nuxt-authkit`, wired to the WorkOS emulator. See the [root README](../README.md) to run it.
+A Nuxt app using `authkit-nuxt`, wired to the WorkOS emulator. See the [root README](../README.md) to run it.
 
 | Page | Shows |
 | --- | --- |

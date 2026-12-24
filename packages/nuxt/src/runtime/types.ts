@@ -1,6 +1,6 @@
-import type { AuthKitHooks, AuthRule, ClientSession } from 'h3-authkit'
+import type { AuthKitHooks, AuthRule, ClientSession } from 'authkit-h3'
 
-export type { AuthRule, AuthRequirement, ClientSession, SignedInAuth, Auth, AuthKitClaims, AuthKitSessionExtension } from 'h3-authkit'
+export type { AuthRule, AuthRequirement, ClientSession, SignedInAuth, Auth, AuthKitClaims, AuthKitSessionExtension } from 'authkit-h3'
 
 export interface AuthKitRoutes {
   /** `GET`. Also the "Sign-in endpoint" (Initiate login URI) to set in the WorkOS dashboard. */

@@ -7,9 +7,9 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "build": "pnpm --filter h3-authkit build && pnpm --filter nuxt-authkit build",
+    "build": "pnpm --filter authkit-h3 build && pnpm --filter authkit-nuxt build",
     "dev": "nuxt dev playground",
-    "dev:prepare": "pnpm --filter h3-authkit build && pnpm --filter nuxt-authkit dev:prepare && nuxt prepare playground",
+    "dev:prepare": "pnpm --filter authkit-h3 build && pnpm --filter authkit-nuxt dev:prepare && nuxt prepare playground",
     "emulator": "pnpm --filter playground emulator",
     "lint": "eslint .",
     "typecheck": "pnpm -r typecheck",

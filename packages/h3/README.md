@@ -1,18 +1,18 @@
-# h3-authkit
+# authkit-h3
 
 [WorkOS AuthKit](https://workos.com/docs/authkit) for [h3](https://h3.dev) and [Nitro](https://nitro.build): sign-in routes, encrypted session cookies with automatic refresh, organizations, roles and permissions. Works with h3 v1 (Nitro 2) and h3 v2 (Nitro 3), and has no dependency on either.
 
-For Nuxt, use [`nuxt-authkit`](../nuxt), which is built on this package.
+For Nuxt, use [`authkit-nuxt`](../nuxt), which is built on this package.
 
 ```bash
-pnpm add h3-authkit @workos-inc/node
+pnpm add authkit-h3 @workos-inc/node
 ```
 
 ## Setup
 
 ```ts
 // server/utils/authkit.ts (Nitro) or anywhere in your app
-import { createAuthKit } from 'h3-authkit'
+import { createAuthKit } from 'authkit-h3'
 
 export const authkit = createAuthKit({
   // Each value falls back to its WORKOS_* environment variable:

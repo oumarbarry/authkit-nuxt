@@ -1,5 +1,5 @@
-import { evaluateRule } from 'h3-authkit/rules'
-import type { AuthRule } from 'h3-authkit'
+import { evaluateRule } from 'authkit-h3/rules'
+import type { AuthRule } from 'authkit-h3'
 import { rules, sensitive } from '#build/authkit/rules.mjs'
 import { abortNavigation, createError, defineNuxtRouteMiddleware, navigateTo, useNuxtApp, useRuntimeConfig } from '#imports'
 import { createRuleMatcher } from '../../rules'

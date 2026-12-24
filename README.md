@@ -4,8 +4,8 @@
 
 | Package | For |
 | --- | --- |
-| [`nuxt-authkit`](./packages/nuxt) | Nuxt apps: routes, route rules, `useAuth()`, server utilities, hooks. |
-| [`h3-authkit`](./packages/h3) | Nitro and h3 servers without Nuxt, on h3 v1 or v2. |
+| [`authkit-nuxt`](./packages/nuxt) | Nuxt apps: routes, route rules, `useAuth()`, server utilities, hooks. |
+| [`authkit-h3`](./packages/h3) | Nitro and h3 servers without Nuxt, on h3 v1 or v2. |
 
 Both are built on [`@workos/authkit-session`](https://github.com/workos/authkit-session).
 

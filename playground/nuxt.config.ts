@@ -1,5 +1,5 @@
 export default defineNuxtConfig({
-  modules: ['nuxt-authkit'],
+  modules: ['authkit-nuxt'],
   css: ['~/assets/main.css'],
   routeRules: {
     '/dashboard/**': { authkit: true },

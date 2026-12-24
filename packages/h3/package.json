@@ -1,5 +1,5 @@
 {
-  "name": "h3-authkit",
+  "name": "authkit-h3",
   "version": "0.1.0",
   "description": "WorkOS AuthKit for h3 and Nitro: sessions, sign-in, refresh, organizations and route guards.",
   "license": "MIT",
