@@ -2,6 +2,7 @@ import { createRequire } from 'node:module'
 import { addComponent, addImports, addPlugin, addRouteMiddleware, addServerHandler, addServerImports, addServerTemplate, addTemplate, addTypeTemplate, createResolver, defineNuxtModule, useLogger } from '@nuxt/kit'
 import { defu } from 'defu'
 import type { AuthKitEvent, AuthRule } from 'h3-authkit'
+import { requirementError } from 'h3-authkit/rules'
 import type { AuthKitRoutes, AuthKitRuntimeConfig } from './runtime/types.js'
 
 export interface ModuleOptions {
@@ -78,17 +79,25 @@ export default defineNuxtModule<ModuleOptions>({
 
     // `authkit` route rules, compiled into one table for the app and the server,
     // so a client navigation and a server request agree on what is protected.
-    const rulesContents = () => {
+    const collectRules = () => {
       const rules: Record<string, AuthRule> = {}
       for (const [pattern, rule] of Object.entries({ ...nuxt.options.nitro.routeRules, ...nuxt.options.routeRules })) {
         const value = (rule as { authkit?: AuthRule } | undefined)?.authkit
         if (value !== undefined) rules[pattern] = value
       }
-      return [
-        `export const rules = ${JSON.stringify(rules)}`,
-        `export const sensitive = ${JSON.stringify(!!nuxt.options.router.options.sensitive)}`,
-      ].join('\n')
+      return rules
     }
+    // nuxt.config is not type-checked at build time: stop on a rule that would protect nothing.
+    nuxt.hook('modules:done', () => {
+      for (const [pattern, rule] of Object.entries(collectRules())) {
+        const error = rule === true || rule === false || rule === 'guest' ? null : requirementError(rule)
+        if (error) throw new Error(`[nuxt-authkit] routeRules['${pattern}'].authkit: ${error}`)
+      }
+    })
+    const rulesContents = () => [
+      `export const rules = ${JSON.stringify(collectRules())}`,
+      `export const sensitive = ${JSON.stringify(!!nuxt.options.router.options.sensitive)}`,
+    ].join('\n')
     addTemplate({ filename: 'authkit/rules.mjs', getContents: rulesContents })
     addTemplate({
       filename: 'authkit/rules.d.mts',

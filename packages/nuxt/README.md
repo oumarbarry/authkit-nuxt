@@ -245,6 +245,8 @@ Runtime variables, all optional except the first four: `NUXT_AUTHKIT_CLIENT_ID`,
 - Return paths must be on your own site: `//evil.com`, `/\evil.com` and absolute URLs fall back to `redirects.afterSignIn`.
 - Sign-out, refresh and the token route refuse cross-site requests.
 - Route rules match paths the way the router does, so `/ADMIN` or `/%61dmin` do not get around `/admin/**`.
+- A rule with a typo, such as `{ roles: 'admin' }`, or an empty list fails the build instead of protecting nothing. In `requireAuth` and `has`, it denies.
+- Do not put `prerender`, `isr` or a CDN cache rule on a protected path: a response served from a cache never reaches the server check.
 - The server enforces route rules before anything renders. The check in the browser only spares a round trip: protect the data itself with `requireAuth` in your API routes.
 
 ## Requirements

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkRecentAuth, evaluateRule, has, isTransientError, safeReturnTo } from '../src'
+import { checkRecentAuth, evaluateRule, has, isTransientError, requirementError, safeReturnTo } from '../src'
 import type { Auth } from '../src'
 
 const user = { id: 'user_1', email: 'a@b.c' } as never
@@ -30,6 +30,19 @@ describe('has', () => {
 
   it('is false for signed-out users, even with an empty requirement', () => {
     expect(has({ user: null }, {})).toBe(false)
+  })
+
+  it.each([
+    { roles: ['admin'] },
+    { permissions: ['posts:write'] },
+    { orgId: 'x' },
+    { role: [] },
+    { permission: '' },
+    { role: [42] },
+  ])('denies the malformed requirement %j instead of ignoring it', (requirement) => {
+    expect(requirementError(requirement)).toBeTypeOf('string')
+    expect(has(member, requirement as never)).toBe(false)
+    expect(evaluateRule(member, requirement as never)).toBe('forbidden')
   })
 })
 
@@ -62,6 +75,9 @@ describe('safeReturnTo', () => {
     '\\\\evil.com',
     '/\t/evil.com',
     '/\n/evil.com',
+    '/.//evil.com',
+    '/%2e//evil.com',
+    '/a/..//evil.com',
     'javascript:alert(1)',
     'evil.com',
     '',

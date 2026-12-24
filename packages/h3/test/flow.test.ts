@@ -270,8 +270,8 @@ describe.each(['h3 v2', 'h3 v1'] as const)('%s', (version) => {
       expect(signedOut).toHaveBeenCalledOnce()
     })
 
-    it('sends a signed-out browser straight to returnTo', async () => {
-      const response = await setup().browser().request('/auth/sign-out?returnTo=//evil.com', { method: 'POST' })
+    it.each(['//evil.com', '/.%2F%2Fevil.com', '/%2e//evil.com'])('keeps a signed-out browser on site for returnTo=%s', async (returnTo) => {
+      const response = await setup().browser().request(`/auth/sign-out?returnTo=${returnTo}`, { method: 'POST' })
       expect(response.headers.get('location')).toBe('/')
     })
   })

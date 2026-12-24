@@ -3,6 +3,13 @@
   "version": "0.1.0",
   "description": "WorkOS AuthKit for Nuxt: SSR sessions, route rules, organizations, roles and permissions.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oumarbarry/nuxt-authkit.git",
+    "directory": "packages/nuxt"
+  },
+  "homepage": "https://github.com/oumarbarry/nuxt-authkit/tree/main/packages/nuxt#readme",
+  "bugs": "https://github.com/oumarbarry/nuxt-authkit/issues",
   "type": "module",
   "keywords": [
     "nuxt",

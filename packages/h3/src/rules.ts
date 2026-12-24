@@ -3,9 +3,26 @@ import type { Auth, AuthRequirement, AuthRule, SignedInAuth } from './types'
 const list = (value: string | string[] | undefined): string[] =>
   value === undefined ? [] : Array.isArray(value) ? value : [value]
 
-/** Whether a signed-in user meets every requirement. Signed-out users never do. */
+const requirementKeys = new Set(['role', 'permission', 'entitlement', 'featureFlag', 'organizationId'])
+
+/**
+ * Why a requirement is malformed, or `null` if it is fine. An unknown key such
+ * as `roles` or an empty list would otherwise demand nothing and let every
+ * signed-in user through.
+ */
+export function requirementError(requirement: unknown): string | null {
+  if (typeof requirement !== 'object' || requirement === null || Array.isArray(requirement)) return 'must be an object'
+  for (const [key, value] of Object.entries(requirement)) {
+    if (!requirementKeys.has(key)) return `unknown key "${key}", expected one of ${[...requirementKeys].join(', ')}`
+    const values: unknown[] = key === 'organizationId' || !Array.isArray(value) ? [value] : value
+    if (values.length === 0 || values.some(v => typeof v !== 'string' || v === '')) return `"${key}" needs a non-empty string${key === 'organizationId' ? '' : ' or list of strings'}`
+  }
+  return null
+}
+
+/** Whether a signed-in user meets every requirement. Signed-out users never do, and a malformed requirement denies. */
 export function has(auth: Pick<Auth, 'user'> & Partial<Omit<SignedInAuth, 'user'>>, requirement: AuthRequirement): boolean {
-  if (!auth.user) return false
+  if (!auth.user || requirementError(requirement)) return false
   const roles = new Set([...(auth.roles ?? []), ...(auth.role ? [auth.role] : [])])
   const wantedRoles = list(requirement.role)
   if (wantedRoles.length > 0 && !wantedRoles.some(role => roles.has(role))) return false
@@ -40,7 +57,8 @@ export function safeReturnTo(value: unknown, fallback = '/'): string {
   const base = 'https://authkit.invalid'
   try {
     const url = new URL(value, base)
-    if (url.origin !== base) return fallback
+    // Dot segments can rebuild `//`: `/.//evil.com` parses to `//evil.com`.
+    if (url.origin !== base || url.pathname.startsWith('//')) return fallback
     return url.pathname + url.search + url.hash
   }
   catch {

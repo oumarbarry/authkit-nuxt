@@ -8,7 +8,8 @@ import type { AuthRule } from 'h3-authkit'
  * cannot slip past a `/dashboard/**` rule while still rendering the page.
  */
 export function normalizePath(path: string, sensitive: boolean): string {
-  let pathname = new URL(path, 'http://authkit.invalid').pathname
+  // Leading slashes collapsed first, or `//api/admin` would parse `api` as a host.
+  let pathname = new URL(`/${path.replace(/^\/+/, '')}`, 'http://authkit.invalid').pathname
   try {
     pathname = decodeURI(pathname)
   }
