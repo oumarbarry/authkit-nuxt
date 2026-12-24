@@ -1,0 +1,55 @@
+{
+  "name": "authkit-elysia",
+  "version": "0.1.0",
+  "description": "WorkOS AuthKit for Elysia: sign-in routes, encrypted sessions with automatic refresh, organizations and route guards.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oumarbarry/authkit-nuxt.git",
+    "directory": "packages/elysia"
+  },
+  "homepage": "https://github.com/oumarbarry/authkit-nuxt/tree/main/packages/elysia#readme",
+  "bugs": "https://github.com/oumarbarry/authkit-nuxt/issues",
+  "type": "module",
+  "sideEffects": false,
+  "keywords": [
+    "workos",
+    "authkit",
+    "elysia",
+    "bun",
+    "auth",
+    "sso"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "authkit-server": "workspace:*"
+  },
+  "peerDependencies": {
+    "@workos-inc/node": "^10.0.0 || ^11.0.0 || ^12.0.0",
+    "elysia": "^1.4.0"
+  },
+  "devDependencies": {
+    "@workos-inc/node": "^12.6.0",
+    "@workos/emulate": "^0.23.0",
+    "elysia": "^1.4.34",
+    "tsdown": "^0.23.11"
+  }
+}

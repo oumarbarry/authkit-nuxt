@@ -37,9 +37,8 @@
   },
   "dependencies": {
     "@nuxt/kit": "^4.7.1",
-    "defu": "^6.1.7",
-    "authkit-h3": "workspace:*",
-    "rou3": "^1.0.0"
+    "authkit-server": "workspace:*",
+    "defu": "^6.1.7"
   },
   "peerDependencies": {
     "nuxt": "^4.6.0"

@@ -1,3 +1,4 @@
+import { addRoute, createRouter, findAllRoutes } from 'rou3'
 import type { Auth, AuthRequirement, AuthRule, SignedInAuth } from './types'
 
 const list = (value: string | string[] | undefined): string[] =>
@@ -73,4 +74,50 @@ export function checkRecentAuth(auth: Auth, maxAgeSeconds: number, nowSeconds = 
     return { isStale: true, authenticatedAt: null } as const
   }
   return { isStale: nowSeconds - authTime > maxAgeSeconds, authenticatedAt: new Date(authTime * 1000) } as const
+}
+
+/**
+ * The path as the router sees it: dot segments resolved, percent-escapes
+ * decoded, slashes collapsed, and case-folded unless routing is case
+ * sensitive. Rules are matched on this, so `/Dashboard` or `/%64ashboard`
+ * cannot slip past a `/dashboard/**` rule while still rendering the page.
+ */
+export function normalizePath(path: string, sensitive: boolean): string {
+  // Leading slashes collapsed first, or `//api/admin` would parse `api` as a host.
+  let pathname = new URL(`/${path.replace(/^\/+/, '')}`, 'http://authkit.invalid').pathname
+  try {
+    pathname = decodeURI(pathname)
+  }
+  catch {
+    // Keep a malformed escape as is: it matches nothing more than before.
+  }
+  pathname = pathname.replace(/\/{2,}/g, '/')
+  if (pathname.length > 1 && pathname.endsWith('/')) pathname = pathname.slice(0, -1)
+  return sensitive ? pathname : pathname.toLowerCase()
+}
+
+/** Match a path against `routeRules` `authkit` values. The most specific pattern wins. */
+export function createRuleMatcher(rules: Record<string, AuthRule>, sensitive: boolean) {
+  const router = createRouter<AuthRule>()
+  for (const [pattern, rule] of Object.entries(rules)) {
+    addRoute(router, '', sensitive ? pattern : pattern.toLowerCase(), rule)
+  }
+  return (path: string): AuthRule | undefined => findAllRoutes(router, '', normalizePath(path, sensitive)).at(-1)?.data
+}
+
+/**
+ * The `authkit` values of a route rules table, for build tools. Throws on a
+ * malformed rule: config files are not type-checked at build time, and a typo
+ * such as `{ roles: 'admin' }` would otherwise protect nothing.
+ */
+export function readAuthRules(routeRules: Record<string, unknown>, label = 'authkit'): Record<string, AuthRule> {
+  const rules: Record<string, AuthRule> = {}
+  for (const [pattern, routeRule] of Object.entries(routeRules)) {
+    const rule = (routeRule as { authkit?: AuthRule } | undefined)?.authkit
+    if (rule === undefined) continue
+    const error = rule === true || rule === false || rule === 'guest' ? null : requirementError(rule)
+    if (error) throw new Error(`[${label}] routeRules['${pattern}'].authkit: ${error}`)
+    rules[pattern] = rule
+  }
+  return rules
 }

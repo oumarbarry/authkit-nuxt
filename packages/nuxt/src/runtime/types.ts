@@ -1,6 +1,6 @@
-import type { AuthKitHooks, AuthRule, ClientSession } from 'authkit-h3'
+import type { AuthKitHookEvents, AuthRule, ClientSession } from 'authkit-server'
 
-export type { AuthRule, AuthRequirement, ClientSession, SignedInAuth, Auth, AuthKitClaims, AuthKitSessionExtension } from 'authkit-h3'
+export type { AuthKitRuntimeConfig, AuthRule, AuthRequirement, ClientSession, SignedInAuth, Auth, AuthKitClaims, AuthKitSessionExtension } from 'authkit-server'
 
 export interface AuthKitRoutes {
   /** `GET`. Also the "Sign-in endpoint" (Initiate login URI) to set in the WorkOS dashboard. */
@@ -19,22 +19,6 @@ export interface AuthKitRoutes {
   accessToken: string | false
 }
 
-export interface AuthKitRuntimeConfig {
-  clientId: string
-  apiKey: string
-  redirectUri: string
-  cookiePassword: string
-  cookieName: string
-  cookieDomain: string
-  cookieSameSite: '' | 'lax' | 'strict' | 'none'
-  cookieMaxAge: number
-  issuer: string
-  webhookSecret: string
-  apiHostname: string
-  apiPort: number
-  apiHttps: '' | boolean
-}
-
 export interface AuthKitPublicRuntimeConfig {
   routes: AuthKitRoutes
   redirects: { afterSignIn: string, afterSignOut: string, error: string }
@@ -42,19 +26,7 @@ export interface AuthKitPublicRuntimeConfig {
   refreshOnFocus: boolean
 }
 
-type Awaitable<T> = T | Promise<T>
-type HookContext<K extends keyof AuthKitHooks> = Parameters<NonNullable<AuthKitHooks[K]>>[0]
-
-export interface AuthKitServerHooks {
-  /** After a successful sign-in. Set `context.returnTo` to send the user elsewhere. */
-  'authkit:signedIn': (context: HookContext<'signedIn'>) => Awaitable<void>
-  'authkit:signInFailed': (context: HookContext<'signInFailed'>) => Awaitable<void>
-  'authkit:refreshed': (context: HookContext<'refreshed'>) => Awaitable<void>
-  'authkit:signedOut': (context: HookContext<'signedOut'>) => Awaitable<void>
-  /** Shape what the browser receives: set or change fields on `context.session`. */
-  'authkit:session': (context: HookContext<'session'>) => Awaitable<void>
-  'authkit:error': (context: HookContext<'error'>) => Awaitable<void>
-}
+export type AuthKitServerHooks = AuthKitHookEvents
 
 export interface AuthKitRequestContext {
   /** @internal */

@@ -29,7 +29,7 @@ export default defineEventHandler(async (event) => {
 })
 ```
 
-Built on [`@workos/authkit-session`](https://github.com/workos/authkit-session), the session layer WorkOS uses in its SvelteKit, Astro and TanStack Start libraries. The server side lives in [`authkit-h3`](../h3), which also works on its own in Nitro and h3 apps.
+Built on [`@workos/authkit-session`](https://github.com/workos/authkit-session), the session layer WorkOS uses in its SvelteKit, Astro and TanStack Start libraries. The server side lives in [`authkit-server`](../h3), which also works on its own in Nitro and h3 apps.
 
 ## Setup
 
@@ -191,7 +191,7 @@ Declare your custom JWT claims and session fields once:
 
 ```ts
 // types/authkit.d.ts
-declare module 'authkit-h3' {
+declare module 'authkit-server' {
   interface AuthKitClaims { tier?: 'free' | 'pro' }
   interface AuthKitSessionExtension { plan?: string }
 }
@@ -203,7 +203,7 @@ export {}
 - **Server rendering** (default): the session is part of the first render. Only the browser-safe fields are sent, never the tokens. Pages rendered for a signed-in user get `Cache-Control: private, no-store`.
 - **Client-only pages** (`ssr: false` route rule or a SPA build): the session loads from `/_authkit/session` before the route guard runs.
 - **Cached and prerendered pages** (`swr`, `isr`, `prerender`): rendered signed out, so one user's page is never served to another. The browser loads its own session after hydration; use `ready` to avoid a flash.
-- **Server only**: route rules and the server utilities work without any page. For a backend with no Nuxt app at all, use [`authkit-h3`](../h3) directly.
+- **Server only**: route rules and the server utilities work without any page. For a backend with no Nuxt app at all, use [`authkit-server`](../h3) directly.
 
 Do not cache API routes that call `getAuth` or `requireAuth`.
 

@@ -1,8 +1,7 @@
-import { evaluateRule } from 'authkit-h3/rules'
-import type { AuthRule } from 'authkit-h3'
+import { evaluateRule, createRuleMatcher } from 'authkit-server/rules'
+import type { AuthRule } from 'authkit-server'
 import { rules, sensitive } from '#build/authkit/rules.mjs'
 import { abortNavigation, createError, defineNuxtRouteMiddleware, navigateTo, useNuxtApp, useRuntimeConfig } from '#imports'
-import { createRuleMatcher } from '../../rules'
 import { fetchAuthSession, useAuthSession } from '../composables/useAuth'
 
 const matchRule = createRuleMatcher(rules, sensitive)

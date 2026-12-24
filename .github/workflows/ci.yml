@@ -39,7 +39,7 @@ jobs:
         if: matrix.nuxt != 'lockfile'
         run: |
           extra=""
-          if [[ "${{ matrix.nuxt }}" == 5.* ]]; then extra="nitro@3.0.261221-rc"; fi
+          if [[ "${{ matrix.nuxt }}" == 5.* ]]; then extra="nitro@3.0.26122300"; fi
           pnpm add -D -w nuxt@${{ matrix.nuxt }} $extra
           pnpm --filter authkit-nuxt add -D nuxt@${{ matrix.nuxt }} @nuxt/schema@${{ matrix.nuxt }} $extra
           pnpm --filter playground add nuxt@${{ matrix.nuxt }} $extra

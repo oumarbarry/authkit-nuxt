@@ -1,13 +1,17 @@
-# AuthKit for Nuxt and Nitro
+# AuthKit for Nuxt, Nitro and fetch servers
 
-[WorkOS AuthKit](https://workos.com/docs/authkit) for the Vue and Nuxt ecosystem.
+[WorkOS AuthKit](https://workos.com/docs/authkit) for the Nuxt and Nitro ecosystem, and for servers built on the standard `Request`.
 
 | Package | For |
 | --- | --- |
 | [`authkit-nuxt`](./packages/nuxt) | Nuxt apps: routes, route rules, `useAuth()`, server utilities, hooks. |
-| [`authkit-h3`](./packages/h3) | Nitro and h3 servers without Nuxt, on h3 v1 or v2. |
+| [`authkit-nitro`](./packages/nitro) | Nitro 3 servers: routes, route rules, server utilities, hooks. |
+| [`authkit-h3`](./packages/h3) | h3 v2 apps. |
+| [`authkit-hono`](./packages/hono) | Hono apps, on any runtime. |
+| [`authkit-elysia`](./packages/elysia) | Elysia apps. |
+| [`authkit-server`](./packages/server) | The framework-free core: h3 v1 and v2, Nitro 2, any `Request`. |
 
-Both are built on [`@workos/authkit-session`](https://github.com/workos/authkit-session).
+All are built on [`authkit-server`](./packages/server), itself on [`@workos/authkit-session`](https://github.com/workos/authkit-session).
 
 ## Development
 

@@ -1,5 +1,5 @@
-import { createAuthKit } from 'authkit-h3'
-import type { AuthKit, AuthKitEvent, AuthRequirement, SignInOptions } from 'authkit-h3'
+import { createAuthKit, fromRuntimeConfig, hooksFrom } from 'authkit-server'
+import type { AuthKit, AuthKitEvent, AuthRequirement, SignInOptions } from 'authkit-server'
 import { useRuntimeConfig, useServerHooks } from 'nuxt/server'
 
 let instance: AuthKit | undefined
@@ -10,43 +10,15 @@ let instance: AuthKit | undefined
  */
 export function useAuthKit(): AuthKit {
   if (instance) return instance
-  const hooks = useServerHooks()
+  // ponytail: the authkit:* hooks are typed through the module's type template.
+  const hooks = useServerHooks() as unknown as { callHook: (name: string, context: unknown) => unknown }
   const { authkit: config, public: { authkit: options } } = useRuntimeConfig()
-  const https = String(config.apiHttps)
 
-  instance = createAuthKit(() => ({
-    clientId: config.clientId,
-    apiKey: config.apiKey,
-    redirectUri: config.redirectUri,
-    cookiePassword: config.cookiePassword,
-    cookieName: config.cookieName,
-    cookieDomain: config.cookieDomain,
-    cookieSameSite: config.cookieSameSite || undefined,
-    cookieMaxAge: config.cookieMaxAge || undefined,
-    issuer: config.issuer || undefined,
-    webhookSecret: config.webhookSecret,
-    apiHostname: config.apiHostname || undefined,
-    apiPort: Number(config.apiPort) || undefined,
-    apiHttps: https === '' ? undefined : https !== 'false',
-  }), {
+  instance = createAuthKit(() => fromRuntimeConfig(config), {
     afterSignInPath: options.redirects.afterSignIn,
     afterSignOutPath: options.redirects.afterSignOut || undefined,
     errorPath: options.redirects.error || undefined,
-    hooks: {
-      async signedIn(context) {
-        const ctx = { ...context }
-        await hooks.callHook('authkit:signedIn', ctx)
-        return ctx.returnTo === context.returnTo ? undefined : ctx.returnTo
-      },
-      signInFailed: context => hooks.callHook('authkit:signInFailed', context),
-      refreshed: context => hooks.callHook('authkit:refreshed', context),
-      signedOut: context => hooks.callHook('authkit:signedOut', context),
-      async session(context) {
-        await hooks.callHook('authkit:session', context)
-        return context.session
-      },
-      error: context => hooks.callHook('authkit:error', context),
-    },
+    hooks: hooksFrom((name, context) => hooks.callHook(name, context)),
   })
   return instance
 }

@@ -6,7 +6,7 @@ import type { AuthKitEvent } from './event'
  * Augment it to type `auth.claims`:
  *
  * ```ts
- * declare module 'authkit-h3' {
+ * declare module 'authkit-server' {
  *   interface AuthKitClaims { plan: 'free' | 'pro' }
  * }
  * ```
@@ -144,4 +144,39 @@ export interface AuthKitOptions {
   afterSignOutPath?: string
   /** Where callback errors go, with `?error=<code>`. Default: a 400 JSON response. */
   errorPath?: string
+}
+
+type HookContext<K extends keyof AuthKitHooks> = Parameters<NonNullable<AuthKitHooks[K]>>[0]
+
+/** The hooks as named events (`authkit:signedIn`...), for hook systems such as Nitro's. */
+export interface AuthKitHookEvents {
+  /** After a successful sign-in. Set `context.returnTo` to send the user elsewhere. */
+  'authkit:signedIn': (context: HookContext<'signedIn'>) => Awaitable<void>
+  'authkit:signInFailed': (context: HookContext<'signInFailed'>) => Awaitable<void>
+  'authkit:refreshed': (context: HookContext<'refreshed'>) => Awaitable<void>
+  'authkit:signedOut': (context: HookContext<'signedOut'>) => Awaitable<void>
+  /** Shape what the browser receives: set or change fields on `context.session`. */
+  'authkit:session': (context: HookContext<'session'>) => Awaitable<void>
+  'authkit:error': (context: HookContext<'error'>) => Awaitable<void>
+}
+
+/**
+ * The secrets as a Nitro `runtimeConfig` entry: every key present with an
+ * empty default, so `NITRO_AUTHKIT_*` / `NUXT_AUTHKIT_*` can override it at
+ * runtime. An empty value falls back to `WORKOS_*`.
+ */
+export interface AuthKitRuntimeConfig {
+  clientId: string
+  apiKey: string
+  redirectUri: string
+  cookiePassword: string
+  cookieName: string
+  cookieDomain: string
+  cookieSameSite: '' | 'lax' | 'strict' | 'none'
+  cookieMaxAge: number
+  issuer: string
+  webhookSecret: string
+  apiHostname: string
+  apiPort: number
+  apiHttps: '' | boolean
 }

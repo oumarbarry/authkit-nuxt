@@ -158,34 +158,50 @@ export function toEvent(request: Request): AuthKitEvent {
 }
 
 // Caches that honor these over `cache-control` (Cloudflare, Fastly, Akamai).
-const CDN_CACHE_HEADERS = ['cdn-cache-control', 'cloudflare-cdn-cache-control', 'surrogate-control']
+export const CDN_CACHE_HEADERS = ['cdn-cache-control', 'cloudflare-cdn-cache-control', 'surrogate-control']
 
 /**
  * Adds to `response` the cookies AuthKit set during `request` (a refreshed or
  * cleared session, a sign-in verifier), and marks it uncacheable so a shared
- * cache never stores one user's session. A cookie the response sets itself
- * wins over one staged earlier in the request, as with the new session from
- * the callback. Mutates `response`, as frameworks like Hono expect: never
+ * cache never stores one user's session. Mutates `response`, as frameworks like Hono expect: never
  * return one `Response` object to several requests. Copies it only when its
  * headers are immutable, as on a response from `fetch()`.
  */
 export function withCookies(request: Request | AuthKitEvent, response: Response): Response {
-  const event = request instanceof Request ? fetchEvents.get(request) : request
   const own = new Set(response.headers.getSetCookie().map(cookieName))
-  const cookies = (event && isWeb(event) ? event.res.headers.getSetCookie() : []).filter(cookie => !own.has(cookieName(cookie)))
+  // A cookie the response sets itself is the app's final word.
+  const cookies = pendingCookies(request).filter(cookie => !own.has(cookieName(cookie)))
   if (cookies.length === 0) return response
   let target = response
   try {
-    target.headers.set('cache-control', 'private, no-store')
+    target.headers.set('cache-control', NO_STORE)
   }
   catch {
     target = new Response(response.body, response)
-    target.headers.set('cache-control', 'private, no-store')
+    target.headers.set('cache-control', NO_STORE)
   }
   for (const name of CDN_CACHE_HEADERS) target.headers.delete(name)
   for (const cookie of cookies) target.headers.append('set-cookie', cookie)
   return target
 }
+
+/**
+ * The cookies AuthKit set during `request`, the last one per name, for
+ * adapters that write headers their own way. Send them with
+ * `cache-control: private, no-store`. Prefer `withCookies`.
+ */
+export function pendingCookies(request: Request | AuthKitEvent): string[] {
+  const event = request instanceof Request ? fetchEvents.get(request) : request
+  const latest = new Map<string, string>()
+  for (const cookie of event && isWeb(event) ? event.res.headers.getSetCookie() : []) {
+    const name = cookieName(cookie)
+    latest.delete(name)
+    latest.set(name, cookie)
+  }
+  return [...latest.values()]
+}
+
+export const NO_STORE = 'private, no-store'
 
 function cookieName(cookie: string): string {
   return cookie.slice(0, cookie.indexOf('=')).trim()

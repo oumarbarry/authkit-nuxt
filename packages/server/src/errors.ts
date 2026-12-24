@@ -69,4 +69,14 @@ export class AuthKitHTTPError extends Error {
   toJSON() {
     return { status: this.status, statusText: this.statusText, message: this.message, data: this.data }
   }
+
+  /** The error as a JSON response. Elysia renders a thrown error with this. */
+  toResponse(): Response {
+    return Response.json(this.toJSON(), { status: this.status, headers: { 'cache-control': 'private, no-store' } })
+  }
+
+  /** Same as `toResponse()`, under the name Hono looks for. */
+  getResponse(): Response {
+    return this.toResponse()
+  }
 }

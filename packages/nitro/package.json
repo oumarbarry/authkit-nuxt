@@ -1,0 +1,60 @@
+{
+  "name": "authkit-nitro",
+  "version": "0.1.0",
+  "description": "WorkOS AuthKit for Nitro: one line in nitro.config adds sign-in routes, encrypted sessions with automatic refresh, organizations and route rules.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oumarbarry/authkit-nuxt.git",
+    "directory": "packages/nitro"
+  },
+  "homepage": "https://github.com/oumarbarry/authkit-nuxt/tree/main/packages/nitro#readme",
+  "bugs": "https://github.com/oumarbarry/authkit-nuxt/issues",
+  "type": "module",
+  "sideEffects": false,
+  "keywords": [
+    "workos",
+    "authkit",
+    "nitro",
+    "auth",
+    "sso"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./server": {
+      "types": "./dist/runtime/server.d.mts",
+      "default": "./dist/runtime/server.mjs"
+    }
+  },
+  "main": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "authkit-server": "workspace:*",
+    "defu": "^6.1.7",
+    "h3": "^2.1.2"
+  },
+  "peerDependencies": {
+    "@workos-inc/node": "^10.0.0 || ^11.0.0 || ^12.0.0",
+    "nitro": "^3.0.0"
+  },
+  "devDependencies": {
+    "@workos-inc/node": "^12.6.0",
+    "@workos/emulate": "^0.23.0",
+    "nitro": "^3.0.26122300",
+    "tsdown": "^0.23.11"
+  }
+}

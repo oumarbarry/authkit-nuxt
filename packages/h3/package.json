@@ -1,7 +1,7 @@
 {
   "name": "authkit-h3",
-  "version": "0.1.0",
-  "description": "WorkOS AuthKit for h3 and Nitro: sessions, sign-in, refresh, organizations and route guards.",
+  "version": "0.2.0",
+  "description": "WorkOS AuthKit for h3 v2: sign-in routes, encrypted sessions with automatic refresh, organizations and route guards.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -15,8 +15,7 @@
   "keywords": [
     "workos",
     "authkit",
-    "h3",
-    "nitro",
+    "hono",
     "auth",
     "sso"
   ],
@@ -24,10 +23,6 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    },
-    "./rules": {
-      "types": "./dist/rules.d.ts",
-      "default": "./dist/rules.js"
     }
   },
   "main": "./dist/index.js",
@@ -44,18 +39,16 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@workos/authkit-session": "~0.9.3"
+    "authkit-server": "workspace:*"
   },
   "peerDependencies": {
-    "@workos-inc/node": "^10.0.0 || ^11.0.0 || ^12.0.0"
+    "@workos-inc/node": "^10.0.0 || ^11.0.0 || ^12.0.0",
+    "h3": "^2.1.0"
   },
   "devDependencies": {
     "@workos-inc/node": "^12.6.0",
     "@workos/emulate": "^0.23.0",
-    "elysia": "^1.4.34",
     "h3": "^2.1.2",
-    "h3-v1": "npm:h3@^1.15.11",
-    "hono": "^5.0.5",
     "tsdown": "^0.23.11"
   }
 }

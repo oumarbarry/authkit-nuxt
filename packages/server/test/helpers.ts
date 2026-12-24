@@ -2,10 +2,8 @@ import { createEmulator } from '@workos/emulate'
 import type { EmulatorSeedConfig } from '@workos/emulate'
 import { H3 } from 'h3'
 import { createApp, createRouter, defineEventHandler, toWebHandler } from 'h3-v1'
-import { Hono } from 'hono'
-import { Elysia } from 'elysia'
-import { AuthKitHTTPError, createAuthKit, toEvent, withCookies } from '../src'
-import type { AuthKitEvent, AuthKitOptions } from '../src'
+import { createAuthKit } from '../src'
+import type { AuthKit, AuthKitEvent, AuthKitOptions } from '../src'
 
 export const ORIGIN = 'http://localhost:3000'
 export const CLIENT_ID = 'client_test_authkit'
@@ -51,12 +49,14 @@ export async function startEmulator(extra: Partial<EmulatorSeedConfig> = {}) {
   return { emulator, config }
 }
 
-type Fetch = (request: Request) => Promise<Response>
+export type Fetch = (request: Request) => Promise<Response>
+export type TestRoutes = ReturnType<typeof testRoutes>
+/** Mounts the test routes on one framework. */
+export type Framework = (routes: TestRoutes, authkit: AuthKit) => Fetch
 
-/** The same routes on h3 v2 and on h3 v1, so every test runs on both. */
-export function createApps(config: Parameters<typeof createAuthKit>[0], options?: AuthKitOptions) {
-  const authkit = createAuthKit(config, options)
-  const routes = {
+/** The routes every flow test runs against, framework-free. */
+export function testRoutes(authkit: AuthKit) {
+  return {
     '/auth/sign-in': (e: AuthKitEvent) => authkit.handlers.signIn(e),
     '/auth/sign-up': (e: AuthKitEvent) => authkit.handlers.signUp(e),
     '/auth/callback': (e: AuthKitEvent) => authkit.handlers.callback(e),
@@ -72,49 +72,36 @@ export function createApps(config: Parameters<typeof createAuthKit>[0], options?
       await authkit.requireAuth(e, { role: 'admin' })
       return { ok: true }
     },
+    // A response with immutable headers, as `fetch()` or `Response.redirect()` return.
+    '/immutable': async (e: AuthKitEvent) => {
+      await authkit.getAuth(e)
+      return Response.redirect(`${ORIGIN}/done`, 302)
+    },
     '/twice': async (e: AuthKitEvent) => {
       const [a, b] = await Promise.all([authkit.getAuth(e), authkit.getAuth(e)])
       return { same: a === b, signedIn: !!a.user }
     },
   }
+}
 
-  const v2 = new H3()
-  for (const [path, handler] of Object.entries(routes)) v2.all(path, event => handler(event as unknown as AuthKitEvent))
+export const h3Frameworks: Record<string, Framework> = {
+  'h3 v2': (routes) => {
+    const app = new H3()
+    for (const [path, handler] of Object.entries(routes)) app.all(path, event => handler(event as unknown as AuthKitEvent))
+    return request => Promise.resolve(app.fetch(request))
+  },
+  'h3 v1': (routes) => {
+    const app = createApp()
+    const router = createRouter()
+    for (const [path, handler] of Object.entries(routes)) router.use(path, defineEventHandler(event => handler(event as unknown as AuthKitEvent)))
+    app.use(router)
+    return toWebHandler(app)
+  },
+}
 
-  const v1app = createApp()
-  const router = createRouter()
-  for (const [path, handler] of Object.entries(routes)) router.use(path, defineEventHandler(event => handler(event as unknown as AuthKitEvent)))
-  v1app.use(router)
-  const v1 = toWebHandler(v1app)
-
-  const asResponse = (value: unknown) => value instanceof Response ? value : Response.json(value)
-  const errorResponse = (error: unknown) => {
-    if (error instanceof AuthKitHTTPError) return Response.json(error.toJSON(), { status: error.status })
-    throw error
-  }
-
-  const hono = new Hono()
-  hono.use(async (c, next) => {
-    await next()
-    c.res = withCookies(c.req.raw, c.res)
-  })
-  hono.onError(errorResponse)
-  for (const [path, handler] of Object.entries(routes)) hono.all(path, async c => asResponse(await handler(toEvent(c.req.raw))))
-
-  const elysia = new Elysia()
-    .onError(({ request, error }) => withCookies(request, errorResponse(error)))
-    .mapResponse(({ request, responseValue }) => withCookies(request, asResponse(responseValue)))
-  for (const [path, handler] of Object.entries(routes)) elysia.all(path, ({ request }) => handler(toEvent(request)))
-
-  return {
-    authkit,
-    apps: {
-      'h3 v2': (request: Request) => Promise.resolve(v2.fetch(request)),
-      'h3 v1': (request: Request) => v1(request),
-      'hono': (request: Request) => Promise.resolve(hono.fetch(request)),
-      'elysia': (request: Request) => elysia.handle(request),
-    } satisfies Record<string, Fetch>,
-  }
+export function createTestApp(framework: Framework, config: Parameters<typeof createAuthKit>[0], options?: AuthKitOptions) {
+  const authkit = createAuthKit(config, options)
+  return { authkit, app: framework(testRoutes(authkit), authkit) }
 }
 
 /** A browser stand-in: keeps cookies and sends them back. */

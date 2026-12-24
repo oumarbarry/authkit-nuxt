@@ -12,15 +12,19 @@ import {
 import type { AuthKitConfig as CoreConfig, GetAuthorizationUrlOptions, Session } from '@workos/authkit-session'
 import { name as packageName, version as packageVersion } from '../package.json' with { type: 'json' }
 import type { AuthKitEvent } from './event'
-import { getCookie, getHeader, getMethod, getQuery, parseCookieHeader, readText, setCookiesFromBag, setCookiesOf } from './event'
+import { getCookie, getHeader, getMethod, getPath, getQuery, parseCookieHeader, readText, setCookiesFromBag, setCookiesOf } from './event'
 import { AuthKitHTTPError, isTransientError } from './errors'
 import { checkRecentAuth, evaluateRule, safeReturnTo } from './rules'
 import type {
   AccessTokenClaims,
   Auth,
   AuthKitConfig,
+  AuthKitHookEvents,
+  AuthKitHooks,
   AuthKitOptions,
+  AuthKitRuntimeConfig,
   AuthRequirement,
+  AuthRule,
   ClientSession,
   SignedInAuth,
   SignInOptions,
@@ -307,6 +311,28 @@ export function createAuthKit(config: Partial<AuthKitConfig> | (() => Partial<Au
     return auth as SignedInAuth
   }
 
+  /**
+   * Apply a route rule to a request, as a server middleware does. Returns
+   * nothing to let the request through, a redirect for a page (to sign-in, or
+   * away from a `'guest'` page), or throws a 401/403 for anything else.
+   * `signInPath` is where pages go to sign in, with `?returnTo=`; `false`
+   * answers 401 instead. `basePath` prefixes both redirects.
+   */
+  async function guard(event: AuthKitEvent, rule: AuthRule | undefined, input: { signInPath?: string | false, basePath?: string } = {}): Promise<Response | undefined> {
+    if (rule === undefined || rule === false) return
+    const outcome = evaluateRule(await getAuth(event), rule)
+    if (outcome === 'allow') return
+    const base = (input.basePath ?? '').replace(/\/$/, '')
+    const wantsPage = getMethod(event) === 'GET' && (getHeader(event, 'accept') ?? '').includes('text/html')
+    if (outcome === 'sign-in') {
+      if (!wantsPage || input.signInPath === false) throw new AuthKitHTTPError({ status: 401, message: 'Unauthorized' })
+      const query = new URLSearchParams({ returnTo: getPath(event) })
+      return redirect(`${base}${input.signInPath ?? '/auth/sign-in'}?${query}`)
+    }
+    if (outcome === 'signed-in') return wantsPage ? redirect(base + (options.afterSignInPath ?? '/')) : undefined
+    throw new AuthKitHTTPError({ status: 403, message: 'Forbidden' })
+  }
+
   async function toClientSession(event: AuthKitEvent, auth: Auth): Promise<ClientSession> {
     let session: ClientSession
     if (auth.user) {
@@ -496,9 +522,12 @@ export function createAuthKit(config: Partial<AuthKitConfig> | (() => Partial<Au
         sessions.set(event.context, session)
         setAuth(event, auth)
 
+        // Staged before the hook, so a hook that signs the user out or switches
+        // organization writes a later cookie, and the later cookie wins.
+        setCookiesFromBag(event, result.headers)
         const returnTo = safeReturnTo(result.returnPathname)
         const override = await hooks.signedIn?.({ event, auth, authResponse, returnTo, state: result.state })
-        return redirect(override ? safeReturnTo(override) : returnTo, setCookiesOf(result.headers))
+        return redirect(override ? safeReturnTo(override) : returnTo)
       }
       catch (error) {
         return failSignIn(event, callbackErrorCode(error), error, state)
@@ -568,6 +597,7 @@ export function createAuthKit(config: Partial<AuthKitConfig> | (() => Partial<Au
   return {
     getAuth,
     requireAuth,
+    guard,
     getSignInUrl,
     getSignUpUrl,
     refreshSession,
@@ -581,5 +611,64 @@ export function createAuthKit(config: Partial<AuthKitConfig> | (() => Partial<Au
     /** The resolved configuration. Throws when it is invalid. */
     getConfig: () => init().config,
     handlers,
+  }
+}
+
+/**
+ * `AuthKitHooks` that forward to a named-event hook system, such as Nitro's
+ * `useNitroHooks().callHook`. Listeners change `context.returnTo` or
+ * `context.session` in place.
+ */
+export function hooksFrom(callHook: <K extends keyof AuthKitHookEvents>(name: K, context: Parameters<AuthKitHookEvents[K]>[0]) => unknown): AuthKitHooks {
+  return {
+    async signedIn(context) {
+      const ctx = { ...context }
+      await callHook('authkit:signedIn', ctx)
+      return ctx.returnTo === context.returnTo ? undefined : ctx.returnTo
+    },
+    signInFailed: context => callHook('authkit:signInFailed', context),
+    refreshed: context => callHook('authkit:refreshed', context),
+    signedOut: context => callHook('authkit:signedOut', context),
+    async session(context) {
+      await callHook('authkit:session', context)
+      return context.session
+    },
+    error: context => callHook('authkit:error', context),
+  }
+}
+
+export const runtimeConfigDefaults: AuthKitRuntimeConfig = {
+  clientId: '',
+  apiKey: '',
+  redirectUri: '',
+  cookiePassword: '',
+  cookieName: '',
+  cookieDomain: '',
+  cookieSameSite: '',
+  cookieMaxAge: 0,
+  issuer: '',
+  webhookSecret: '',
+  apiHostname: '',
+  apiPort: 0,
+  apiHttps: '',
+}
+
+/** `createAuthKit` config from a runtime config entry: empty values become unset, env values are coerced. */
+export function fromRuntimeConfig(config: AuthKitRuntimeConfig): AuthKitConfig {
+  const https = String(config.apiHttps)
+  return {
+    clientId: config.clientId,
+    apiKey: config.apiKey,
+    redirectUri: config.redirectUri,
+    cookiePassword: config.cookiePassword,
+    cookieName: config.cookieName,
+    cookieDomain: config.cookieDomain,
+    cookieSameSite: config.cookieSameSite || undefined,
+    cookieMaxAge: Number(config.cookieMaxAge) || undefined,
+    issuer: config.issuer || undefined,
+    webhookSecret: config.webhookSecret,
+    apiHostname: config.apiHostname || undefined,
+    apiPort: Number(config.apiPort) || undefined,
+    apiHttps: https === '' ? undefined : https !== 'false',
   }
 }

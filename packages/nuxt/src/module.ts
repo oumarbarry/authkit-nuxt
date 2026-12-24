@@ -1,8 +1,9 @@
 import { createRequire } from 'node:module'
 import { addComponent, addImports, addPlugin, addRouteMiddleware, addServerHandler, addServerImports, addServerTemplate, addTemplate, addTypeTemplate, createResolver, defineNuxtModule, useLogger } from '@nuxt/kit'
 import { defu } from 'defu'
-import type { AuthKitEvent, AuthRule } from 'authkit-h3'
-import { requirementError } from 'authkit-h3/rules'
+import type { AuthKitEvent } from 'authkit-server'
+import { readAuthRules } from 'authkit-server/rules'
+import { runtimeConfigDefaults } from 'authkit-server'
 import type { AuthKitRoutes, AuthKitRuntimeConfig } from './runtime/types.js'
 
 export interface ModuleOptions {
@@ -55,21 +56,7 @@ export default defineNuxtModule<ModuleOptions>({
     if (!options.clientAccessToken) options.routes.accessToken = false
 
     // Secrets: overridden at runtime by NUXT_AUTHKIT_* and, when left empty, read from WORKOS_*.
-    nuxt.options.runtimeConfig.authkit = defu(nuxt.options.runtimeConfig.authkit, {
-      clientId: '',
-      apiKey: '',
-      redirectUri: '',
-      cookiePassword: '',
-      cookieName: '',
-      cookieDomain: '',
-      cookieSameSite: '' as const,
-      cookieMaxAge: 0,
-      issuer: '',
-      webhookSecret: '',
-      apiHostname: '',
-      apiPort: 0,
-      apiHttps: '' as const,
-    })
+    nuxt.options.runtimeConfig.authkit = defu(nuxt.options.runtimeConfig.authkit, runtimeConfigDefaults)
     nuxt.options.runtimeConfig.public.authkit = defu(nuxt.options.runtimeConfig.public.authkit, {
       routes: options.routes,
       redirects: { afterSignIn: options.redirects.afterSignIn, afterSignOut: options.redirects.afterSignOut ?? '', error: options.redirects.error ?? '' },
@@ -79,20 +66,10 @@ export default defineNuxtModule<ModuleOptions>({
 
     // `authkit` route rules, compiled into one table for the app and the server,
     // so a client navigation and a server request agree on what is protected.
-    const collectRules = () => {
-      const rules: Record<string, AuthRule> = {}
-      for (const [pattern, rule] of Object.entries({ ...nuxt.options.nitro.routeRules, ...nuxt.options.routeRules })) {
-        const value = (rule as { authkit?: AuthRule } | undefined)?.authkit
-        if (value !== undefined) rules[pattern] = value
-      }
-      return rules
-    }
-    // nuxt.config is not type-checked at build time: stop on a rule that would protect nothing.
+    const collectRules = () => readAuthRules({ ...nuxt.options.nitro.routeRules, ...nuxt.options.routeRules }, 'authkit-nuxt')
+    // Validate once all modules have added their rules, so a typo fails the build.
     nuxt.hook('modules:done', () => {
-      for (const [pattern, rule] of Object.entries(collectRules())) {
-        const error = rule === true || rule === false || rule === 'guest' ? null : requirementError(rule)
-        if (error) throw new Error(`[authkit-nuxt] routeRules['${pattern}'].authkit: ${error}`)
-      }
+      collectRules()
     })
     const rulesContents = () => [
       `export const rules = ${JSON.stringify(collectRules())}`,
@@ -175,13 +152,13 @@ export {}
 `,
     }, { nuxt: true })
 
-    // authkit-h3 is a dependency of this module, not of the app, so a strict
+    // authkit-server is a dependency of this module, not of the app, so a strict
     // package manager (pnpm) hides it from the app's bundlers and type checker.
     // Point them at this module's copy.
     const require = createRequire(import.meta.url)
-    nuxt.options.alias['authkit-h3/rules'] ??= require.resolve('authkit-h3/rules')
-    nuxt.options.alias['authkit-h3'] ??= require.resolve('authkit-h3')
-    nuxt.options.build.transpile.push('authkit-h3')
+    nuxt.options.alias['authkit-server/rules'] ??= require.resolve('authkit-server/rules')
+    nuxt.options.alias['authkit-server'] ??= require.resolve('authkit-server')
+    nuxt.options.build.transpile.push('authkit-server')
 
     if (nuxt.options.dev && options.routes.callback) {
       nuxt.hook('ready', () => {
