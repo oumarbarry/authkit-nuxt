@@ -101,6 +101,10 @@ describe('signed out', () => {
     expect((await new Browser().get('/api/admin/stats')).status).toBe(401)
   })
 
+  it('checks the rule before a redirect or proxy route rule on the same path', async () => {
+    expect((await new Browser().get('/moved')).status).toBe(401)
+  })
+
   it.each(['/ACCOUNT', '/%61ccount', '/account/', '//account'])('cannot slip past the rule with %s', async (path) => {
     const response = await new Browser().get(path, { headers: HTML })
     if (response.status === 302) expect(response.headers.get('location')).toMatch(/^\/auth\/sign-in/)

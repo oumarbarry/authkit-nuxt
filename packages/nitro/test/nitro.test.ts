@@ -1,3 +1,5 @@
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -34,20 +36,27 @@ async function buildApp(config: NitroConfig) {
 
 let ctx: Awaited<ReturnType<typeof startEmulator>>
 let app: Awaited<ReturnType<typeof buildApp>>
+// Stands in for a backend that Nitro proxies to: it must stay behind the rule.
+const backend = createServer((_, res) => res.end('secret'))
 
 beforeAll(async () => {
   ctx = await startEmulator()
+  await new Promise<void>(resolve => backend.listen(0, '127.0.0.1', resolve))
+  const backendUrl = `http://127.0.0.1:${(backend.address() as AddressInfo).port}`
   app = await buildApp({
     modules: [authkit({ redirects: { afterSignIn: '/home' } })],
     runtimeConfig: { authkit: ctx.config },
     routeRules: {
       '/admin/**': { authkit: { role: 'admin' } },
       '/login': { authkit: 'guest' },
+      '/proxied/**': { authkit: true, proxy: `${backendUrl}/**` },
+      '/moved': { authkit: true, redirect: '/elsewhere' },
     },
   })
 }, 120_000)
 afterAll(async () => {
   ctx?.emulator.close()
+  backend.close()
   if (app) await rm(app.outDir, { recursive: true, force: true })
 })
 
@@ -82,6 +91,18 @@ describe('authkit-nitro', () => {
     const alice = new Browser(app.fetch)
     await alice.signIn(ALICE)
     expect(await (await alice.request('/admin/panel', page)).text()).toBe('panel')
+  })
+
+  it('checks the rule before proxy and redirect route rules', async () => {
+    const anonymous = new Browser(app.fetch)
+    const proxied = await anonymous.request('/proxied/data')
+    expect(proxied.status).toBe(401)
+    expect(await proxied.text()).not.toContain('secret')
+    expect((await anonymous.request('/moved')).status).toBe(401)
+
+    const alice = new Browser(app.fetch)
+    await alice.signIn(ALICE)
+    expect(await (await alice.request('/proxied/data')).text()).toBe('secret')
   })
 
   it('sends signed-in users away from guest routes', async () => {

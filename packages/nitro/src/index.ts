@@ -95,7 +95,7 @@ export function authkit(input: AuthKitNitroOptions = {}): NitroModule {
         nitro.options.virtual[`#authkit/routes/${key}`] = `export { ${key} as default } from ${JSON.stringify(runtime('routes'))}\n`
         nitro.options.handlers.push({ route, method, handler: `#authkit/routes/${key}` })
       }
-      nitro.options.handlers.push({ route: '/**', middleware: true, handler: runtime('middleware') })
+      nitro.options.plugins.push(runtime('plugin'))
     },
   }
 }

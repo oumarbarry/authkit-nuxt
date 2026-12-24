@@ -78,6 +78,19 @@ export function flowSuite(frameworks: Record<string, Framework>) {
         expect((await b.request('/me')).status).toBe(401)
       })
 
+      it('does not leave the user signed in when a signedIn hook throws', async () => {
+        const { browser } = setup({ hooks: {
+          signedIn() {
+            throw new Error('not allowed')
+          },
+        } })
+        const b = browser()
+        const done = await b.signIn(BOB)
+        expect(done.status).toBe(400)
+        expect(b.cookies.has('wos-session')).toBe(false)
+        expect((await b.request('/me')).status).toBe(401)
+      })
+
       it.each(['//evil.com', 'https://evil.com', '/\\evil.com', '/%09/evil.com'])('never redirects off-site for returnTo=%s', async (returnTo) => {
         const b = setup().browser()
         const done = await b.signIn(`${BOB}&returnTo=${encodeURIComponent(returnTo)}`)

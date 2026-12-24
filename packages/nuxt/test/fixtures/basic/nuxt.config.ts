@@ -8,6 +8,7 @@ export default defineNuxtConfig({
     '/api/admin/**': { authkit: { role: 'admin' } },
     '/login': { authkit: 'guest' },
     '/cached': { swr: 60 },
+    '/moved': { authkit: true, redirect: '/elsewhere' },
   },
   compatibilityDate: 'latest',
   authkit: {

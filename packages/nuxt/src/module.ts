@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module'
-import { addComponent, addImports, addPlugin, addRouteMiddleware, addServerHandler, addServerImports, addServerTemplate, addTemplate, addTypeTemplate, createResolver, defineNuxtModule, useLogger } from '@nuxt/kit'
+import { addComponent, addImports, addPlugin, addRouteMiddleware, addServerHandler, addServerPlugin, addServerImports, addServerTemplate, addTemplate, addTypeTemplate, createResolver, defineNuxtModule, useLogger } from '@nuxt/kit'
 import { defu } from 'defu'
 import type { AuthKitEvent } from 'authkit-server'
 import { readAuthRules } from 'authkit-server/rules'
@@ -96,7 +96,7 @@ export default defineNuxtModule<ModuleOptions>({
       const route = options.routes[key]
       if (route) addServerHandler({ route, method, handler: { nuxt: runtime(`server/routes/${file}`) } })
     }
-    addServerHandler({ middleware: true, handler: { nuxt: runtime('server/middleware/authkit') } })
+    addServerPlugin(runtime('server/plugins/authkit'))
     addServerImports([
       'useAuthKit',
       'useWorkOS',

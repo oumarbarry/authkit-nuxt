@@ -509,6 +509,7 @@ export function createAuthKit(config: Partial<AuthKitConfig> | (() => Partial<Au
       }
       if (!code) return failSignIn(event, 'missing_code', new Error('Missing code in the callback URL'), state)
 
+      let staged = false
       try {
         const result = await service.handleCallback(event, undefined, { code, state })
         const { authResponse } = result
@@ -525,11 +526,17 @@ export function createAuthKit(config: Partial<AuthKitConfig> | (() => Partial<Au
         // Staged before the hook, so a hook that signs the user out or switches
         // organization writes a later cookie, and the later cookie wins.
         setCookiesFromBag(event, result.headers)
+        staged = true
         const returnTo = safeReturnTo(result.returnPathname)
         const override = await hooks.signedIn?.({ event, auth, authResponse, returnTo, state: result.state })
         return redirect(override ? safeReturnTo(override) : returnTo)
       }
       catch (error) {
+        // A failing signedIn hook must not leave the user signed in.
+        if (staged) {
+          await clearSession(event)
+          setAuth(event, SIGNED_OUT)
+        }
         return failSignIn(event, callbackErrorCode(error), error, state)
       }
     },

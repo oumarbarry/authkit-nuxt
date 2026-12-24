@@ -84,25 +84,36 @@ export function checkRecentAuth(auth: Auth, maxAgeSeconds: number, nowSeconds = 
  */
 export function normalizePath(path: string, sensitive: boolean): string {
   // Leading slashes collapsed first, or `//api/admin` would parse `api` as a host.
-  let pathname = new URL(`/${path.replace(/^\/+/, '')}`, 'http://authkit.invalid').pathname
-  try {
-    pathname = decodeURI(pathname)
-  }
-  catch {
-    // Keep a malformed escape as is: it matches nothing more than before.
-  }
+  let pathname = decode(new URL(`/${path.replace(/^\/+/, '')}`, 'http://authkit.invalid').pathname)
   pathname = pathname.replace(/\/{2,}/g, '/')
   if (pathname.length > 1 && pathname.endsWith('/')) pathname = pathname.slice(0, -1)
   return sensitive ? pathname : pathname.toLowerCase()
 }
 
+function decode(text: string): string {
+  try {
+    return decodeURI(text)
+  }
+  catch {
+    // Keep a malformed escape as is: it matches nothing more than before.
+    return text
+  }
+}
+
+// The characters rou3 percent-encodes in a pattern's literal text, encoded the
+// same way, so a decoded request path compares equal to it.
+// eslint-disable-next-line no-control-regex
+const encodeLikeRou3 = (path: string) => path.replace(/[\x00-\x20"#<>?^`{}\x7F-\uFFFC]+/g, run => encodeURIComponent(run))
+
 /** Match a path against `routeRules` `authkit` values. The most specific pattern wins. */
 export function createRuleMatcher(rules: Record<string, AuthRule>, sensitive: boolean) {
   const router = createRouter<AuthRule>()
   for (const [pattern, rule] of Object.entries(rules)) {
-    addRoute(router, '', sensitive ? pattern : pattern.toLowerCase(), rule)
+    // Escapes decoded so `/caf%C3%A9/**` and `/café/**` mean the same; rou3 encodes the result.
+    const literal = decode(pattern)
+    addRoute(router, '', sensitive ? literal : literal.toLowerCase(), rule)
   }
-  return (path: string): AuthRule | undefined => findAllRoutes(router, '', normalizePath(path, sensitive)).at(-1)?.data
+  return (path: string): AuthRule | undefined => findAllRoutes(router, '', encodeLikeRou3(normalizePath(path, sensitive))).at(-1)?.data
 }
 
 /**
@@ -115,6 +126,8 @@ export function readAuthRules(routeRules: Record<string, unknown>, label = 'auth
   for (const [pattern, routeRule] of Object.entries(routeRules)) {
     const rule = (routeRule as { authkit?: AuthRule } | undefined)?.authkit
     if (rule === undefined) continue
+    // ponytail: method-scoped keys (`POST /api/**`) fail the build; support them if someone needs them.
+    if (/^[A-Z]+\s+\//i.test(pattern)) throw new Error(`[${label}] routeRules['${pattern}'].authkit: method-scoped rules are not supported, use a path-only key`)
     const error = rule === true || rule === false || rule === 'guest' ? null : requirementError(rule)
     if (error) throw new Error(`[${label}] routeRules['${pattern}'].authkit: ${error}`)
     rules[pattern] = rule

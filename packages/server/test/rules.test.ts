@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { checkRecentAuth, evaluateRule, has, isTransientError, requirementError, safeReturnTo } from '../src'
 import type { Auth } from '../src'
+import { createRuleMatcher, readAuthRules } from '../src/rules'
 
 const user = { id: 'user_1', email: 'a@b.c' } as never
 const member = {
@@ -117,5 +118,30 @@ describe('isTransientError', () => {
     expect(isTransientError(new TypeError('Cannot read properties of undefined'))).toBe(false)
     expect(isTransientError(new Error('invalid_grant'))).toBe(false)
     expect(isTransientError('nope')).toBe(false)
+  })
+})
+
+describe('createRuleMatcher', () => {
+  it.each([
+    ['/café/**', ['/café/x', '/caf%C3%A9/x', '/caf%c3%a9/x', '/CAF%C3%A9/x']],
+    ['/caf%C3%A9/**', ['/café/x', '/caf%c3%a9/x']],
+    ['/my page/**', ['/my page/x', '/my%20page/x']],
+    ['/ÉTÉ/**', ['/été/x', '/%C3%89T%C3%89/x']],
+  ])('matches %s whatever the spelling of the path', (pattern, paths) => {
+    const match = createRuleMatcher({ [pattern]: true }, false)
+    for (const path of paths) expect(match(path), path).toBe(true)
+  })
+
+  it('keeps rou3 optional params', () => {
+    const match = createRuleMatcher({ '/users/:id?': true }, false)
+    expect(match('/users')).toBe(true)
+    expect(match('/users/1')).toBe(true)
+  })
+})
+
+describe('readAuthRules', () => {
+  it('fails on method-scoped keys instead of ignoring them', () => {
+    expect(() => readAuthRules({ 'POST /api/**': { authkit: true } })).toThrow('method-scoped rules are not supported')
+    expect(readAuthRules({ '/post/**': { authkit: true } })).toEqual({ '/post/**': true })
   })
 })
